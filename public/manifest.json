@@ -1,0 +1,9 @@
+{
+  "name": "Global Link Enterprise",
+  "short_name": "Global Link",
+  "description": "Shipping, tracking, and logistics management",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#ffffff",
+  "theme_color": "#0369a1"
+}

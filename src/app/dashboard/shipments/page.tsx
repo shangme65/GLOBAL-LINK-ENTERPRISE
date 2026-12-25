@@ -1,0 +1,231 @@
+"use client";
+
+import { motion } from "framer-motion";
+import { useEffect, useMemo, useState } from "react";
+import { FaSearch, FaFilter, FaPlus } from "react-icons/fa";
+import Link from "next/link";
+import { getShipmentProgress, ShipmentStatus } from "@/lib/shipments";
+
+type Shipment = {
+  id: string;
+  trackingNumber: string;
+  origin: string;
+  destination: string;
+  status: ShipmentStatus;
+  weight: number;
+  estimatedDelivery: string | null;
+};
+
+const statusStyles: Record<ShipmentStatus, string> = {
+  pending: "text-yellow-600 bg-yellow-100",
+  "in-transit": "text-blue-600 bg-blue-100",
+  delivered: "text-green-600 bg-green-100",
+  cancelled: "text-red-600 bg-red-100",
+};
+
+const statusLabels: Record<ShipmentStatus, string> = {
+  pending: "Pending",
+  "in-transit": "In Transit",
+  delivered: "Delivered",
+  cancelled: "Cancelled",
+};
+
+export default function ShipmentsPage() {
+  const [searchTerm, setSearchTerm] = useState("");
+  const [filterStatus, setFilterStatus] = useState("all");
+  const [shipments, setShipments] = useState<Shipment[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
+
+  useEffect(() => {
+    const loadShipments = async () => {
+      try {
+        const response = await fetch("/api/shipments");
+        const data = await response.json();
+
+        if (!response.ok) {
+          throw new Error(data.error || "Failed to load shipments");
+        }
+
+        setShipments(data.shipments);
+      } catch (loadError) {
+        setError(
+          loadError instanceof Error
+            ? loadError.message
+            : "Failed to load shipments"
+        );
+      } finally {
+        setLoading(false);
+      }
+    };
+
+    loadShipments();
+  }, []);
+
+  const visibleShipments = useMemo(() => {
+    const query = searchTerm.trim().toLowerCase();
+
+    return shipments.filter((shipment) => {
+      const matchesStatus =
+        filterStatus === "all" || shipment.status === filterStatus;
+      const matchesSearch =
+        !query ||
+        shipment.trackingNumber.toLowerCase().includes(query) ||
+        shipment.origin.toLowerCase().includes(query) ||
+        shipment.destination.toLowerCase().includes(query);
+
+      return matchesStatus && matchesSearch;
+    });
+  }, [filterStatus, searchTerm, shipments]);
+
+  return (
+    <div className="space-y-6">
+      {/* Header */}
+      <motion.div
+        initial={{ opacity: 0, y: -20 }}
+        animate={{ opacity: 1, y: 0 }}
+        className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4"
+      >
+        <h1 className="text-3xl font-bold gradient-text">My Shipments</h1>
+        <Link href="/dashboard/shipments/new">
+        <motion.button
+          whileHover={{ scale: 1.05 }}
+          whileTap={{ scale: 0.95 }}
+          className="px-6 py-3 bg-gradient-to-r from-primary-600 to-primary-700 text-white rounded-lg font-semibold shadow-lg flex items-center space-x-2"
+        >
+          <FaPlus />
+          <span>New Shipment</span>
+        </motion.button>
+        </Link>
+      </motion.div>
+
+      {/* Filters */}
+      <motion.div
+        initial={{ opacity: 0, y: 20 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ delay: 0.1 }}
+        className="glass-effect p-6 rounded-2xl"
+      >
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <div className="relative">
+            <FaSearch className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400" />
+            <input
+              type="text"
+              placeholder="Search by tracking number..."
+              value={searchTerm}
+              onChange={(e) => setSearchTerm(e.target.value)}
+              className="w-full pl-10 pr-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-transparent"
+            />
+          </div>
+          <div className="relative">
+            <FaFilter className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400" />
+            <select
+              value={filterStatus}
+              onChange={(e) => setFilterStatus(e.target.value)}
+              className="w-full pl-10 pr-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-transparent appearance-none"
+            >
+              <option value="all">All Status</option>
+              <option value="pending">Pending</option>
+              <option value="in-transit">In Transit</option>
+              <option value="delivered">Delivered</option>
+            </select>
+          </div>
+        </div>
+      </motion.div>
+
+      {error && (
+        <div className="p-4 bg-red-50 border border-red-200 text-red-700 rounded-lg">
+          {error}
+        </div>
+      )}
+
+      {loading && (
+        <div className="text-center py-12 text-gray-600">
+          Loading shipments...
+        </div>
+      )}
+
+      {!loading && !error && visibleShipments.length === 0 && (
+        <div className="glass-effect p-8 rounded-2xl text-center text-gray-600">
+          No shipments match your filters.
+        </div>
+      )}
+
+      {/* Shipments List */}
+      <div className="grid gap-6">
+        {visibleShipments.map((shipment, index) => (
+          <motion.div
+            key={shipment.id}
+            initial={{ opacity: 0, y: 20 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ delay: 0.2 + index * 0.1 }}
+            whileHover={{ scale: 1.02 }}
+            className="glass-effect p-6 rounded-2xl"
+          >
+            <Link
+              href={`/dashboard/shipments/${shipment.id}`}
+              className="flex flex-col lg:flex-row justify-between items-start lg:items-center mb-4"
+            >
+              <div>
+                <h3 className="text-xl font-bold text-gray-800 mb-2">
+                  {shipment.trackingNumber}
+                </h3>
+                <div className="flex flex-col sm:flex-row sm:space-x-6 space-y-2 sm:space-y-0 text-sm text-gray-600">
+                  <div>
+                    <span className="font-semibold">Origin:</span>{" "}
+                    {shipment.origin}
+                  </div>
+                  <div>
+                    <span className="font-semibold">Destination:</span>{" "}
+                    {shipment.destination}
+                  </div>
+                  <div>
+                    <span className="font-semibold">Weight:</span>{" "}
+                    {shipment.weight} kg
+                  </div>
+                </div>
+              </div>
+              <div className="flex items-center space-x-4 mt-4 lg:mt-0">
+                <span
+                  className={`px-4 py-2 rounded-full text-sm font-semibold ${statusStyles[shipment.status]}`}
+                >
+                  {statusLabels[shipment.status]}
+                </span>
+                <div className="text-right">
+                  <p className="text-xs text-gray-500">Est. Delivery</p>
+                  <p className="font-semibold text-gray-800">
+                    {shipment.estimatedDelivery
+                      ? new Date(
+                          shipment.estimatedDelivery
+                        ).toLocaleDateString()
+                      : "Not set"}
+                  </p>
+                </div>
+              </div>
+            </Link>
+
+            {/* Progress Bar */}
+            <div className="space-y-2">
+              <div className="flex justify-between text-sm text-gray-600">
+                <span>Progress</span>
+                <span className="font-semibold">
+                  {getShipmentProgress(shipment.status)}%
+                </span>
+              </div>
+              <div className="w-full bg-gray-200 rounded-full h-3">
+                <motion.div
+                  initial={{ width: 0 }}
+                  animate={{
+                    width: `${getShipmentProgress(shipment.status)}%`,
+                  }}
+                  transition={{ delay: 0.5 + index * 0.1, duration: 1 }}
+                  className="bg-gradient-to-r from-primary-500 to-primary-600 h-3 rounded-full"
+                />
+              </div>
+            </div>
+          </motion.div>
+        ))}
+      </div>
+    </div>
+  );
+}

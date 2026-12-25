@@ -12,55 +12,224 @@ datasource db {
 enum UserRole {
   USER
   ADMIN
+  OPERATIONS
+  SUPPORT
 }
 
 model User {
-  id                    String    @id @default(cuid())
-  email                 String    @unique
-  name                  String?
-  password              String
-  role                  UserRole  @default(USER)
-  company               String?
-  phone                 String?
-  address               String?
-  isEmailVerified       Boolean   @default(false)
-  emailVerificationToken String?
+  id                      String    @id @default(cuid())
+  email                   String    @unique
+  name                    String?
+  password                String
+  role                    UserRole  @default(USER)
+  company                 String?
+  phone                   String?
+  address                 String?
+  smsEnabled              Boolean   @default(false)
+  pushEnabled             Boolean   @default(false)
+  isEmailVerified         Boolean   @default(false)
+  emailVerificationToken  String?
   emailVerificationExpiry DateTime?
-  isInitialAdmin        Boolean   @default(false) // Track first-time admin setup
-  createdAt             DateTime  @default(now())
-  updatedAt             DateTime  @updatedAt
-  
-  shipments     Shipment[]
-  notifications Notification[]
+  isInitialAdmin          Boolean   @default(false) // Track first-time admin setup
+  createdAt               DateTime  @default(now())
+  updatedAt               DateTime  @updatedAt
+
+  shipments            Shipment[]
+  notifications        Notification[]
+  addresses            Address[]
+  payments             Payment[]
+  claims               Claim[]
+  pushSubscriptions    PushSubscription[]
+  auditLogs            AuditLog[]
+  apiKeys              ApiKey[]
+  webhookSubscriptions WebhookSubscription[]
 }
 
 model Shipment {
-  id              String   @id @default(cuid())
-  trackingNumber  String   @unique
-  userId          String
-  user            User     @relation(fields: [userId], references: [id], onDelete: Cascade)
-  
-  origin          String
-  destination     String
-  status          String   @default("pending") // pending, in-transit, delivered, cancelled
-  weight          Float
-  dimensions      String
-  description     String?
-  
+  id             String @id @default(cuid())
+  trackingNumber String @unique
+  userId         String
+  user           User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  origin           String
+  destination      String
+  status           String  @default("pending") // pending, in-transit, delivered, cancelled
+  weight           Float
+  dimensions       String
+  description      String?
+  carrier          String  @default("global-link")
+  service          String  @default("standard")
+  declaredValue    Float   @default(0)
+  customsRequired  Boolean @default(false)
+  carrierReference String? @unique
+  labelData        String?
+  labelFormat      String?
+
   estimatedDelivery DateTime?
   actualDelivery    DateTime?
-  
-  createdAt       DateTime @default(now())
-  updatedAt       DateTime @updatedAt
-  
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
   trackingHistory TrackingHistory[]
+  pickups         Pickup[]
+  payment         Payment?
+  claims          Claim[]
 }
 
-model TrackingHistory {
+model Payment {
+  id                String   @id @default(cuid())
+  shipmentId        String   @unique
+  shipment          Shipment @relation(fields: [shipmentId], references: [id], onDelete: Cascade)
+  userId            String
+  user              User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  provider          String   @default("stripe")
+  providerPaymentId String?  @unique
+  checkoutSessionId String?  @unique
+  amount            Int
+  currency          String   @default("usd")
+  status            String   @default("pending")
+  receiptUrl        String?
+  refundAmount      Int      @default(0)
+  refundStatus      String?
+  createdAt         DateTime @default(now())
+  updatedAt         DateTime @updatedAt
+
+  @@index([userId, status])
+}
+
+model Claim {
   id          String   @id @default(cuid())
   shipmentId  String
   shipment    Shipment @relation(fields: [shipmentId], references: [id], onDelete: Cascade)
-  
+  userId      String
+  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  type        String
+  description String
+  status      String   @default("submitted")
+  resolution  String?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  @@index([userId, status])
+}
+
+model AuditLog {
+  id         String   @id @default(cuid())
+  actorId    String
+  actor      User     @relation(fields: [actorId], references: [id], onDelete: Cascade)
+  action     String
+  entityType String
+  entityId   String
+  changes    Json
+  createdAt  DateTime @default(now())
+
+  @@index([entityType, entityId])
+  @@index([actorId, createdAt])
+}
+
+model PricingRule {
+  id         String   @id @default(cuid())
+  name       String
+  carrier    String
+  service    String
+  baseRate   Float
+  weightRate Float
+  active     Boolean  @default(true)
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  @@unique([carrier, service])
+}
+
+model ApiKey {
+  id         String    @id @default(cuid())
+  userId     String
+  user       User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  name       String
+  keyHash    String    @unique
+  prefix     String
+  revokedAt  DateTime?
+  lastUsedAt DateTime?
+  createdAt  DateTime  @default(now())
+
+  @@index([userId])
+}
+
+model WebhookSubscription {
+  id        String   @id @default(cuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  url       String
+  secret    String
+  events    String[]
+  active    Boolean  @default(true)
+  createdAt DateTime @default(now())
+
+  @@index([userId, active])
+}
+
+model PushSubscription {
+  id        String   @id @default(cuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  endpoint  String   @unique
+  p256dh    String
+  auth      String
+  createdAt DateTime @default(now())
+
+  @@index([userId])
+}
+
+model Pickup {
+  id           String   @id @default(cuid())
+  shipmentId   String
+  shipment     Shipment @relation(fields: [shipmentId], references: [id], onDelete: Cascade)
+  pickupDate   DateTime
+  pickupWindow String
+  instructions String?
+  status       String   @default("scheduled")
+  createdAt    DateTime @default(now())
+
+  @@index([shipmentId])
+}
+
+model CarrierWebhookEvent {
+  id             String   @id @default(cuid())
+  eventId        String   @unique
+  trackingNumber String
+  status         String
+  location       String
+  description    String
+  receivedAt     DateTime @default(now())
+}
+
+model Address {
+  id         String   @id @default(cuid())
+  userId     String
+  user       User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  label      String
+  type       String   @default("sender")
+  name       String
+  company    String?
+  phone      String?
+  line1      String
+  line2      String?
+  city       String
+  state      String
+  postalCode String
+  country    String
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  @@index([userId, type])
+}
+
+model TrackingHistory {
+  id         String   @id @default(cuid())
+  shipmentId String
+  shipment   Shipment @relation(fields: [shipmentId], references: [id], onDelete: Cascade)
+
   status      String
   location    String
   description String
@@ -68,14 +237,14 @@ model TrackingHistory {
 }
 
 model Notification {
-  id        String   @id @default(cuid())
-  userId    String
-  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
-  
-  title     String
-  message   String
-  read      Boolean  @default(false)
-  type      String   @default("info") // info, success, warning, error
-  
+  id     String @id @default(cuid())
+  userId String
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  title   String
+  message String
+  read    Boolean @default(false)
+  type    String  @default("info") // info, success, warning, error
+
   createdAt DateTime @default(now())
 }

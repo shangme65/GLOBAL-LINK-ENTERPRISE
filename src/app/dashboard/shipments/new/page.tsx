@@ -1,0 +1,460 @@
+"use client";
+
+import { FormEvent, useEffect, useState } from "react";
+import { useRouter } from "next/navigation";
+import Link from "next/link";
+
+type Address = {
+  id: string;
+  label: string;
+  type: "sender" | "recipient";
+  name: string;
+  company?: string | null;
+  phone?: string | null;
+  line1: string;
+  line2?: string | null;
+  city: string;
+  state: string;
+  postalCode: string;
+  country: string;
+};
+
+type AddressForm = Omit<
+  Address,
+  "id" | "label" | "company" | "phone" | "line2"
+> & {
+  label: string;
+  company: string;
+  phone: string;
+  line2: string;
+};
+
+const emptyAddress = (type: "sender" | "recipient"): AddressForm => ({
+  label: "",
+  type,
+  name: "",
+  company: "",
+  phone: "",
+  line1: "",
+  line2: "",
+  city: "",
+  state: "",
+  postalCode: "",
+  country: "",
+});
+
+function formatAddress(address: AddressForm) {
+  return [
+    address.name,
+    address.line1,
+    address.line2,
+    `${address.city}, ${address.state} ${address.postalCode}`,
+    address.country,
+  ]
+    .filter(Boolean)
+    .join(", ");
+}
+
+function AddressFields({
+  title,
+  value,
+  onChange,
+}: {
+  title: string;
+  value: AddressForm;
+  onChange: (value: AddressForm) => void;
+}) {
+  const update = (field: keyof AddressForm, fieldValue: string) =>
+    onChange({ ...value, [field]: fieldValue });
+
+  return (
+    <fieldset className="space-y-4">
+      <legend className="text-xl font-bold text-gray-900">{title}</legend>
+      <div className="grid sm:grid-cols-2 gap-4">
+        <input
+          required
+          value={value.label}
+          onChange={(event) => update("label", event.target.value)}
+          placeholder="Address label"
+          className="px-4 py-3 border border-gray-300 rounded-lg"
+        />
+        <input
+          required
+          value={value.name}
+          onChange={(event) => update("name", event.target.value)}
+          placeholder="Full name"
+          className="px-4 py-3 border border-gray-300 rounded-lg"
+        />
+        <input
+          value={value.company}
+          onChange={(event) => update("company", event.target.value)}
+          placeholder="Company (optional)"
+          className="px-4 py-3 border border-gray-300 rounded-lg"
+        />
+        <input
+          value={value.phone}
+          onChange={(event) => update("phone", event.target.value)}
+          placeholder="Phone (optional)"
+          className="px-4 py-3 border border-gray-300 rounded-lg"
+        />
+        <input
+          required
+          value={value.line1}
+          onChange={(event) => update("line1", event.target.value)}
+          placeholder="Street address"
+          className="sm:col-span-2 px-4 py-3 border border-gray-300 rounded-lg"
+        />
+        <input
+          value={value.line2}
+          onChange={(event) => update("line2", event.target.value)}
+          placeholder="Apartment or suite (optional)"
+          className="sm:col-span-2 px-4 py-3 border border-gray-300 rounded-lg"
+        />
+        <input
+          required
+          value={value.city}
+          onChange={(event) => update("city", event.target.value)}
+          placeholder="City"
+          className="px-4 py-3 border border-gray-300 rounded-lg"
+        />
+        <input
+          required
+          value={value.state}
+          onChange={(event) => update("state", event.target.value)}
+          placeholder="State or province"
+          className="px-4 py-3 border border-gray-300 rounded-lg"
+        />
+        <input
+          required
+          value={value.postalCode}
+          onChange={(event) => update("postalCode", event.target.value)}
+          placeholder="Postal code"
+          className="px-4 py-3 border border-gray-300 rounded-lg"
+        />
+        <input
+          required
+          value={value.country}
+          onChange={(event) => update("country", event.target.value)}
+          placeholder="Country"
+          className="px-4 py-3 border border-gray-300 rounded-lg"
+        />
+      </div>
+    </fieldset>
+  );
+}
+
+export default function NewShipmentPage() {
+  const router = useRouter();
+  const [sender, setSender] = useState<AddressForm>(emptyAddress("sender"));
+  const [recipient, setRecipient] = useState<AddressForm>(
+    emptyAddress("recipient")
+  );
+  const [savedAddresses, setSavedAddresses] = useState<Address[]>([]);
+  const [weight, setWeight] = useState("");
+  const [dimensions, setDimensions] = useState("");
+  const [description, setDescription] = useState("");
+  const [declaredValue, setDeclaredValue] = useState("0");
+  const [service, setService] = useState("standard");
+  const [customsRequired, setCustomsRequired] = useState(false);
+  const [saveAddresses, setSaveAddresses] = useState(true);
+  const [quote, setQuote] = useState<{
+    total: number;
+    currency: string;
+    estimatedDays: number;
+  } | null>(null);
+  const [submitting, setSubmitting] = useState(false);
+  const [error, setError] = useState("");
+
+  useEffect(() => {
+    fetch("/api/addresses")
+      .then((response) => response.json())
+      .then((data) => setSavedAddresses(data.addresses || []))
+      .catch(() => setSavedAddresses([]));
+  }, []);
+
+  const applySavedAddress = (
+    address: Address,
+    target: "sender" | "recipient"
+  ) => {
+    const selected = {
+      label: address.label,
+      type: address.type,
+      name: address.name,
+      company: address.company || "",
+      phone: address.phone || "",
+      line1: address.line1,
+      line2: address.line2 || "",
+      city: address.city,
+      state: address.state,
+      postalCode: address.postalCode,
+      country: address.country,
+    };
+
+    if (target === "sender") setSender(selected);
+    else setRecipient(selected);
+  };
+
+  const getQuote = async () => {
+    setError("");
+    setQuote(null);
+
+    try {
+      const response = await fetch("/api/quotes", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          origin: formatAddress(sender),
+          destination: formatAddress(recipient),
+          weight: Number(weight),
+          dimensions,
+          service,
+          declaredValue: Number(declaredValue),
+        }),
+      });
+      const data = await response.json();
+
+      if (!response.ok) {
+        throw new Error(data.error || "Unable to calculate quote");
+      }
+
+      setQuote(data.quote);
+    } catch (quoteError) {
+      setError(
+        quoteError instanceof Error
+          ? quoteError.message
+          : "Unable to calculate quote"
+      );
+    }
+  };
+
+  const createShipment = async (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    setSubmitting(true);
+    setError("");
+
+    try {
+      if (!quote) {
+        throw new Error("Calculate a quote before creating the shipment");
+      }
+
+      if (saveAddresses) {
+        const addressResponses = await Promise.all([
+          fetch("/api/addresses", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(sender),
+          }),
+          fetch("/api/addresses", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(recipient),
+          }),
+        ]);
+        const failedAddress = addressResponses.find(
+          (response) => !response.ok
+        );
+
+        if (failedAddress) {
+          const failedData = await failedAddress.json();
+          throw new Error(failedData.error || "Unable to save address");
+        }
+      }
+
+      const estimatedDelivery = new Date();
+      estimatedDelivery.setDate(
+        estimatedDelivery.getDate() + (quote?.estimatedDays || 5)
+      );
+
+      const response = await fetch("/api/shipments", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          origin: formatAddress(sender),
+          destination: formatAddress(recipient),
+          weight: Number(weight),
+          dimensions,
+          description,
+          carrier: "global-link",
+          service,
+          declaredValue: Number(declaredValue),
+          customsRequired,
+          estimatedDelivery: estimatedDelivery.toISOString(),
+        }),
+      });
+      const data = await response.json();
+
+      if (!response.ok) {
+        throw new Error(data.error || "Unable to create shipment");
+      }
+
+      router.push(`/dashboard/shipments/${data.shipment.id}`);
+    } catch (createError) {
+      setError(
+        createError instanceof Error
+          ? createError.message
+          : "Unable to create shipment"
+      );
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  return (
+    <form onSubmit={createShipment} className="space-y-6 max-w-5xl">
+      <div className="flex items-center justify-between">
+        <h1 className="text-3xl font-bold gradient-text">New Shipment</h1>
+        <Link href="/dashboard/shipments" className="text-primary-600">
+          Cancel
+        </Link>
+      </div>
+
+      {savedAddresses.length > 0 && (
+        <div className="glass-effect p-6 rounded-2xl grid sm:grid-cols-2 gap-4">
+          <select
+            onChange={(event) => {
+              const address = savedAddresses.find(
+                (item) => item.id === event.target.value
+              );
+              if (address) applySavedAddress(address, "sender");
+            }}
+            className="px-4 py-3 border border-gray-300 rounded-lg"
+          >
+            <option value="">Use a saved sender address</option>
+            {savedAddresses
+              .filter((address) => address.type === "sender")
+              .map((address) => (
+                <option key={address.id} value={address.id}>
+                  {address.label}
+                </option>
+              ))}
+          </select>
+          <select
+            onChange={(event) => {
+              const address = savedAddresses.find(
+                (item) => item.id === event.target.value
+              );
+              if (address) applySavedAddress(address, "recipient");
+            }}
+            className="px-4 py-3 border border-gray-300 rounded-lg"
+          >
+            <option value="">Use a saved recipient address</option>
+            {savedAddresses
+              .filter((address) => address.type === "recipient")
+              .map((address) => (
+                <option key={address.id} value={address.id}>
+                  {address.label}
+                </option>
+              ))}
+          </select>
+        </div>
+      )}
+
+      <div className="glass-effect p-6 rounded-2xl">
+        <AddressFields title="Sender" value={sender} onChange={setSender} />
+      </div>
+      <div className="glass-effect p-6 rounded-2xl">
+        <AddressFields
+          title="Recipient"
+          value={recipient}
+          onChange={setRecipient}
+        />
+      </div>
+
+      <div className="glass-effect p-6 rounded-2xl space-y-4">
+        <h2 className="text-xl font-bold text-gray-900">Package</h2>
+        <div className="grid sm:grid-cols-2 gap-4">
+          <input
+            required
+            type="number"
+            min="0.01"
+            step="0.01"
+            value={weight}
+            onChange={(event) => setWeight(event.target.value)}
+            placeholder="Weight in kg"
+            className="px-4 py-3 border border-gray-300 rounded-lg"
+          />
+          <input
+            required
+            value={dimensions}
+            onChange={(event) => setDimensions(event.target.value)}
+            placeholder="Dimensions (L x W x H cm)"
+            className="px-4 py-3 border border-gray-300 rounded-lg"
+          />
+          <input
+            type="number"
+            min="0"
+            step="0.01"
+            value={declaredValue}
+            onChange={(event) => setDeclaredValue(event.target.value)}
+            placeholder="Declared value"
+            className="px-4 py-3 border border-gray-300 rounded-lg"
+          />
+          <select
+            value={service}
+            onChange={(event) => setService(event.target.value)}
+            className="px-4 py-3 border border-gray-300 rounded-lg"
+          >
+            <option value="standard">Standard</option>
+            <option value="express">Express</option>
+          </select>
+          <textarea
+            value={description}
+            onChange={(event) => setDescription(event.target.value)}
+            placeholder="Contents description"
+            rows={3}
+            className="sm:col-span-2 px-4 py-3 border border-gray-300 rounded-lg"
+          />
+        </div>
+        <label className="flex items-center gap-3">
+          <input
+            type="checkbox"
+            checked={customsRequired}
+            onChange={(event) => setCustomsRequired(event.target.checked)}
+          />
+          International shipment requiring customs
+        </label>
+        <label className="flex items-center gap-3">
+          <input
+            type="checkbox"
+            checked={saveAddresses}
+            onChange={(event) => setSaveAddresses(event.target.checked)}
+          />
+          Save sender and recipient addresses
+        </label>
+        <button
+          type="button"
+          onClick={getQuote}
+          className="px-5 py-3 bg-primary-100 text-primary-700 rounded-lg font-semibold"
+        >
+          Calculate quote
+        </button>
+      </div>
+
+      {quote && (
+        <div className="glass-effect p-6 rounded-2xl">
+          <p className="text-sm text-gray-500">Estimated quote</p>
+          <p className="text-3xl font-bold text-gray-900">
+            {quote.currency} {quote.total.toFixed(2)}
+          </p>
+          <p className="text-gray-600">
+            Estimated delivery in {quote.estimatedDays} days
+          </p>
+        </div>
+      )}
+
+      {error && (
+        <p className="p-4 bg-red-50 border border-red-200 text-red-700 rounded-lg">
+          {error}
+        </p>
+      )}
+
+      <button
+        type="submit"
+        disabled={submitting}
+        className="px-6 py-4 bg-primary-600 text-white rounded-lg font-semibold disabled:bg-gray-400"
+      >
+        {submitting ? "Creating shipment..." : "Create shipment"}
+      </button>
+    </form>
+  );
+}
