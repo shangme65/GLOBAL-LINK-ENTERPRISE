@@ -8,6 +8,8 @@
     "start": "next start",
     "lint": "next lint",
     "test": "tsx --test tests/**/*.test.ts",
+    "check:env": "node --env-file=.env --import tsx scripts/check-env.ts",
+    "smoke": "node --env-file=.env --import tsx scripts/smoke.ts",
     "postinstall": "prisma generate"
   },
   "dependencies": {
