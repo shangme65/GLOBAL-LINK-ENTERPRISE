@@ -6,11 +6,7 @@
   "crons": [
     {
       "path": "/api/cron/reconciliation",
-      "schedule": "0 * * * *"
-    },
-    {
-      "path": "/api/cron/tracking-notifications",
-      "schedule": "*/15 * * * *"
+      "schedule": "0 0 * * *"
     }
   ]
 }

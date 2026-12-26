@@ -93,6 +93,19 @@ export async function GET(request: NextRequest) {
     console.error("Failed to send reconciliation alert:", error);
   }
 
+  const appUrl = (
+    process.env.NEXT_PUBLIC_APP_URL ||
+    new URL(request.url).origin
+  ).replace(/\/$/, "");
+  try {
+    await fetch(`${appUrl}/api/cron/tracking-notifications`, {
+      headers: { Authorization: `Bearer ${cronSecret}` },
+      cache: "no-store",
+    });
+  } catch (error) {
+    console.error("Failed to run tracking/notification cron:", error);
+  }
+
   return NextResponse.json({
     paymentDifferences,
     shipmentDifferences,
