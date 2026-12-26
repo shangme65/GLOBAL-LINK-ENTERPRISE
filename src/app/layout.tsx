@@ -3,6 +3,7 @@ import "./globals.css";
 import { AuthProvider } from "@/components/providers/AuthProvider";
 import { ThemeProvider } from "@/components/providers/ThemeProvider";
 import { PwaInstall } from "@/components/PwaInstall";
+import { LocaleDocument } from "@/components/LocaleDocument";
 
 export const metadata: Metadata = {
   title: "Global Link Enterprise - Security & Shipping Platform",
@@ -31,6 +32,7 @@ export default function RootLayout({
         </a>
         <ThemeProvider>
           <AuthProvider>
+            <LocaleDocument />
             <div id="main-content" tabIndex={-1}>
               {children}
             </div>

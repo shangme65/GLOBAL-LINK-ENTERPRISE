@@ -8,7 +8,11 @@ export function useLocale() {
 
   useEffect(() => {
     const update = () =>
-      setLocale(getLocale(localStorage.getItem("locale") || "en"));
+      setLocale(
+        getLocale(
+          localStorage.getItem("locale") || navigator.language.slice(0, 2)
+        )
+      );
 
     update();
     window.addEventListener("localechange", update);

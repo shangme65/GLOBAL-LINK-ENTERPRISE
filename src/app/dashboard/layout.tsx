@@ -69,8 +69,8 @@ export default function DashboardLayout({
     { icon: FaShippingFast, label: translate(locale, "shipments"), href: "/dashboard/shipments" },
     { icon: FaBell, label: translate(locale, "notifications"), href: "/dashboard/notifications" },
     { icon: FaCreditCard, label: translate(locale, "payments"), href: "/dashboard/payments" },
-    { icon: FaChartLine, label: "Analytics", href: "/analytics" },
-    { icon: FaCode, label: "Developer API", href: "/developer" },
+    { icon: FaChartLine, label: translate(locale, "analytics"), href: "/analytics" },
+    { icon: FaCode, label: translate(locale, "developerApi"), href: "/developer" },
     { icon: FaUser, label: translate(locale, "profile"), href: "/dashboard/profile" },
   ];
 
@@ -128,7 +128,7 @@ export default function DashboardLayout({
                   className="flex items-center space-x-3 px-4 py-3 rounded-lg text-red-600 hover:bg-red-50 transition-colors w-full"
                 >
                   <FaSignOutAlt />
-                  <span className="font-medium">Sign Out</span>
+                  <span className="font-medium">{translate(locale, "signOut")}</span>
                 </motion.button>
               </div>
             </div>

@@ -7,12 +7,15 @@ export function LanguageSwitcher() {
   const [locale, setLocale] = useState("en");
 
   useEffect(() => {
-    setLocale(getLocale(localStorage.getItem("locale") || "en"));
+    const savedLocale = localStorage.getItem("locale");
+    const browserLocale = navigator.language.slice(0, 2);
+    setLocale(getLocale(savedLocale || browserLocale));
   }, []);
 
   const changeLocale = (value: string) => {
-    setLocale(value);
-    localStorage.setItem("locale", value);
+    const nextLocale = getLocale(value);
+    setLocale(nextLocale);
+    localStorage.setItem("locale", nextLocale);
     window.dispatchEvent(new Event("localechange"));
   };
 

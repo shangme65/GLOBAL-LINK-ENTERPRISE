@@ -4,6 +4,9 @@ import { FormEvent, useState } from "react";
 import Link from "next/link";
 import { FaSearch, FaShippingFast } from "react-icons/fa";
 import { ShipmentStatus } from "@/lib/shipments";
+import { translate } from "@/lib/i18n";
+import { useLocale } from "@/lib/use-locale";
+import { LanguageSwitcher } from "@/components/LanguageSwitcher";
 
 type TrackingEvent = {
   id: string;
@@ -25,13 +28,6 @@ type TrackedShipment = {
   trackingHistory: TrackingEvent[];
 };
 
-const statusLabels: Record<ShipmentStatus, string> = {
-  pending: "Pending",
-  "in-transit": "In Transit",
-  delivered: "Delivered",
-  cancelled: "Cancelled",
-};
-
 function formatDate(value: string | null) {
   if (!value) {
     return "Not available";
@@ -39,12 +35,19 @@ function formatDate(value: string | null) {
 
   return new Date(value).toLocaleDateString();
 }
-
 export default function TrackPage() {
+  const locale = useLocale();
   const [trackingNumber, setTrackingNumber] = useState("");
   const [shipment, setShipment] = useState<TrackedShipment | null>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
+
+  const statusLabels: Record<ShipmentStatus, string> = {
+    pending: translate(locale, "pending"),
+    "in-transit": translate(locale, "inTransit"),
+    delivered: translate(locale, "delivered"),
+    cancelled: translate(locale, "cancelled"),
+  };
 
   const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -84,20 +87,23 @@ export default function TrackPage() {
   return (
     <main className="min-h-screen bg-gray-50 px-4 py-12 sm:px-6">
       <div className="max-w-4xl mx-auto">
-        <Link
-          href="/"
-          className="inline-flex items-center gap-2 text-primary-600 font-semibold mb-8"
-        >
-          <FaShippingFast />
-          Global Link
-        </Link>
+        <div className="flex items-center justify-between gap-4 mb-8">
+          <Link
+            href="/"
+            className="inline-flex items-center gap-2 text-primary-600 font-semibold"
+          >
+            <FaShippingFast />
+            Global Link
+          </Link>
+          <LanguageSwitcher />
+        </div>
 
         <div className="glass-effect p-6 sm:p-10 rounded-2xl">
           <h1 className="text-3xl sm:text-4xl font-bold gradient-text mb-3">
-            Track your shipment
+            {translate(locale, "trackYourShipment")}
           </h1>
           <p className="text-gray-600 mb-8">
-            Enter your tracking number to see the latest shipment status.
+            {translate(locale, "trackDescription")}
           </p>
 
           <form onSubmit={handleSubmit} className="flex flex-col sm:flex-row gap-3">
@@ -115,7 +121,9 @@ export default function TrackPage() {
               disabled={loading}
               className="px-6 py-4 bg-primary-600 text-white rounded-lg font-semibold disabled:bg-gray-400"
             >
-              {loading ? "Looking up..." : "Track shipment"}
+              {loading
+                ? translate(locale, "lookingUp")
+                : translate(locale, "trackShipment")}
             </button>
           </form>
 
@@ -129,7 +137,9 @@ export default function TrackPage() {
             <section className="mt-10 border-t border-gray-200 pt-8">
               <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 mb-8">
                 <div>
-                  <p className="text-sm text-gray-500">Tracking number</p>
+                  <p className="text-sm text-gray-500">
+                    {translate(locale, "trackingNumber")}
+                  </p>
                   <h2 className="text-2xl font-bold text-gray-900">
                     {shipment.trackingNumber}
                   </h2>
@@ -141,11 +151,15 @@ export default function TrackPage() {
 
               <div className="grid sm:grid-cols-2 gap-4 mb-8">
                 <div className="p-4 bg-gray-50 rounded-lg">
-                  <p className="text-sm text-gray-500">Origin</p>
+                  <p className="text-sm text-gray-500">
+                    {translate(locale, "origin")}
+                  </p>
                   <p className="font-semibold text-gray-800">{shipment.origin}</p>
                 </div>
                 <div className="p-4 bg-gray-50 rounded-lg">
-                  <p className="text-sm text-gray-500">Destination</p>
+                  <p className="text-sm text-gray-500">
+                    {translate(locale, "destination")}
+                  </p>
                   <p className="font-semibold text-gray-800">
                     {shipment.destination}
                   </p>
@@ -198,7 +212,7 @@ export default function TrackPage() {
               )}
 
               <h3 className="text-xl font-bold text-gray-900 mb-5">
-                Tracking history
+                {translate(locale, "trackingHistory")}
               </h3>
               <div className="space-y-0">
                 {shipment.trackingHistory.length === 0 && (

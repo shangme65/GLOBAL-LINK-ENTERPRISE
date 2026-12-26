@@ -4,8 +4,12 @@ import { useEffect, useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import Link from "next/link";
 import { FaShippingFast, FaShieldAlt, FaGlobe, FaChartLine, FaClock, FaLock, FaBars, FaTimes } from "react-icons/fa";
+import { LanguageSwitcher } from "@/components/LanguageSwitcher";
+import { translate } from "@/lib/i18n";
+import { useLocale } from "@/lib/use-locale";
 
 export default function Home() {
+  const locale = useLocale();
   const [mounted, setMounted] = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
@@ -84,28 +88,29 @@ export default function Home() {
             {/* Desktop Navigation */}
             <div className="hidden md:flex space-x-8">
               <Link href="/" className="text-gray-700 hover:text-primary-600 transition-colors">
-                Home
+                {translate(locale, "home")}
               </Link>
               <Link href="#features" className="text-gray-700 hover:text-primary-600 transition-colors">
-                Features
+                {translate(locale, "features")}
               </Link>
               <Link href="#about" className="text-gray-700 hover:text-primary-600 transition-colors">
-                About
+                {translate(locale, "about")}
               </Link>
               <Link href="/track" className="text-gray-700 hover:text-primary-600 transition-colors">
-                Track
+                {translate(locale, "track")}
               </Link>
             </div>
             
             {/* Desktop Auth Buttons */}
-            <div className="hidden md:flex space-x-4">
+            <div className="hidden md:flex items-center space-x-4">
+              <LanguageSwitcher />
               <Link href="/auth/login">
                 <motion.button
                   whileHover={{ scale: 1.05 }}
                   whileTap={{ scale: 0.95 }}
                   className="px-4 py-2 text-primary-600 hover:text-primary-700 transition-colors"
                 >
-                  Login
+                  {translate(locale, "login")}
                 </motion.button>
               </Link>
               <Link href="/auth/register">
@@ -114,7 +119,7 @@ export default function Home() {
                   whileTap={{ scale: 0.95 }}
                   className="px-6 py-2 bg-gradient-to-r from-primary-600 to-primary-700 text-white rounded-lg shadow-lg hover:shadow-xl transition-all"
                 >
-                  Get Started
+                  {translate(locale, "getStarted")}
                 </motion.button>
               </Link>
             </div>
@@ -144,38 +149,41 @@ export default function Home() {
                   className="block py-2 text-gray-700 hover:text-primary-600 transition-colors"
                   onClick={() => setMobileMenuOpen(false)}
                 >
-                  Home
+                  {translate(locale, "home")}
                 </Link>
                 <Link
                   href="#features"
                   className="block py-2 text-gray-700 hover:text-primary-600 transition-colors"
                   onClick={() => setMobileMenuOpen(false)}
                 >
-                  Features
+                  {translate(locale, "features")}
                 </Link>
                 <Link
                   href="#about"
                   className="block py-2 text-gray-700 hover:text-primary-600 transition-colors"
                   onClick={() => setMobileMenuOpen(false)}
                 >
-                  About
+                  {translate(locale, "about")}
                 </Link>
                 <Link
                   href="/track"
                   className="block py-2 text-gray-700 hover:text-primary-600 transition-colors"
                   onClick={() => setMobileMenuOpen(false)}
                 >
-                  Track
+                  {translate(locale, "track")}
                 </Link>
+                <div className="py-2">
+                  <LanguageSwitcher />
+                </div>
                 <div className="pt-4 space-y-2 border-t border-gray-200">
                   <Link href="/auth/login" onClick={() => setMobileMenuOpen(false)}>
                     <button className="w-full py-2 text-primary-600 hover:text-primary-700 transition-colors font-medium">
-                      Login
+                      {translate(locale, "login")}
                     </button>
                   </Link>
                   <Link href="/auth/register" onClick={() => setMobileMenuOpen(false)}>
                     <button className="w-full py-2 bg-gradient-to-r from-primary-600 to-primary-700 text-white rounded-lg shadow-lg">
-                      Get Started
+                      {translate(locale, "getStarted")}
                     </button>
                   </Link>
                 </div>
@@ -200,9 +208,9 @@ export default function Home() {
               animate={{ opacity: 1, scale: 1 }}
               transition={{ duration: 0.5 }}
             >
-              <span className="gradient-text">Secure & Efficient</span>
+              <span className="gradient-text">{translate(locale, "heroTitleOne")}</span>
               <br />
-              <span className="text-gray-800">Global Shipping</span>
+              <span className="text-gray-800">{translate(locale, "heroTitleTwo")}</span>
             </motion.h1>
             <motion.p
               initial={{ opacity: 0 }}
@@ -210,8 +218,7 @@ export default function Home() {
               transition={{ delay: 0.3 }}
               className="text-base sm:text-lg md:text-xl text-gray-600 mb-6 sm:mb-8 max-w-3xl mx-auto px-4"
             >
-              Experience the future of logistics with advanced security and real-time tracking. 
-              Ship with confidence globally.
+              {translate(locale, "heroDescription")}
             </motion.p>
             <motion.div
               initial={{ opacity: 0, y: 20 }}
@@ -225,7 +232,7 @@ export default function Home() {
                   whileTap={{ scale: 0.95 }}
                   className="w-full sm:w-auto px-6 sm:px-8 py-3 sm:py-4 bg-gradient-to-r from-primary-600 to-primary-700 text-white rounded-lg text-base sm:text-lg font-semibold shadow-xl"
                 >
-                  Start Shipping Now
+                  {translate(locale, "startShipping")}
                 </motion.button>
               </Link>
               <Link href="#features">
@@ -234,7 +241,7 @@ export default function Home() {
                   whileTap={{ scale: 0.95 }}
                   className="w-full sm:w-auto px-6 sm:px-8 py-3 sm:py-4 glass-effect text-gray-700 rounded-lg text-base sm:text-lg font-semibold"
                 >
-                  Learn More
+                  {translate(locale, "learnMore")}
                 </motion.button>
               </Link>
             </motion.div>
