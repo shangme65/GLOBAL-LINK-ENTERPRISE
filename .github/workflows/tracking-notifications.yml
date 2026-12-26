@@ -15,7 +15,7 @@ jobs:
     steps:
       - name: Call tracking and notification cron
         env:
-          APP_URL: ${{ secrets.APP_URL }}
+          APP_URL: ${{ vars.APP_URL || secrets.APP_URL }}
           CRON_SECRET: ${{ secrets.CRON_SECRET }}
         run: |
           set -euo pipefail
@@ -23,12 +23,18 @@ jobs:
             echo "APP_URL and CRON_SECRET repository secrets are required."
             exit 1
           fi
-          status=$(curl -sS -o /tmp/response.json -w "%{http_code}" \
-            --max-time 55 \
+          if [[ "$APP_URL" != https://* && "$APP_URL" != http://* ]]; then
+            echo "APP_URL must be an absolute HTTP(S) URL."
+            exit 1
+          fi
+          status=$(curl -sS --retry 3 --retry-all-errors --retry-delay 5 \
+            --connect-timeout 10 --max-time 55 \
+            -o /tmp/response.json -w "%{http_code}" \
             -H "Authorization: Bearer ${CRON_SECRET}" \
             "${APP_URL%/}/api/cron/tracking-notifications")
           echo "HTTP $status"
           cat /tmp/response.json
+          echo
           if [ "$status" -lt 200 ] || [ "$status" -ge 300 ]; then
             exit 1
           fi
