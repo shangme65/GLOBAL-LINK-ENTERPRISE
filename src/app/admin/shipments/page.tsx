@@ -16,6 +16,9 @@ type Shipment = {
 
 export default function AdminShipmentsPage() {
   const [shipments, setShipments] = useState<Shipment[]>([]);
+  const [search, setSearch] = useState("");
+  const [statusFilter, setStatusFilter] = useState("all");
+  const [carrierFilter, setCarrierFilter] = useState("all");
   const [error, setError] = useState("");
 
   const load = async () => {
@@ -48,6 +51,27 @@ export default function AdminShipmentsPage() {
     );
   };
 
+  const visibleShipments = shipments.filter((shipment) => {
+    const query = search.trim().toLowerCase();
+    const matchesSearch =
+      !query ||
+      shipment.trackingNumber.toLowerCase().includes(query) ||
+      shipment.origin.toLowerCase().includes(query) ||
+      shipment.destination.toLowerCase().includes(query) ||
+      (shipment.user.name || "").toLowerCase().includes(query) ||
+      shipment.user.email.toLowerCase().includes(query);
+    const matchesStatus =
+      statusFilter === "all" || shipment.status === statusFilter;
+    const matchesCarrier =
+      carrierFilter === "all" || shipment.carrier === carrierFilter;
+
+    return matchesSearch && matchesStatus && matchesCarrier;
+  });
+
+  const carriers = Array.from(
+    new Set(shipments.map((shipment) => shipment.carrier))
+  ).sort();
+
   return (
     <main className="min-h-screen bg-gray-50 p-6">
       <div className="max-w-6xl mx-auto space-y-6">
@@ -56,8 +80,39 @@ export default function AdminShipmentsPage() {
         </Link>
         <h1 className="text-3xl font-bold gradient-text">Manage Shipments</h1>
         {error && <p className="p-4 bg-red-50 text-red-700 rounded-lg">{error}</p>}
+        <div className="grid md:grid-cols-3 gap-3">
+          <input
+            value={search}
+            onChange={(event) => setSearch(event.target.value)}
+            placeholder="Search tracking, route, or customer"
+            className="px-4 py-3 border border-gray-300 rounded-lg"
+          />
+          <select
+            value={statusFilter}
+            onChange={(event) => setStatusFilter(event.target.value)}
+            className="px-4 py-3 border border-gray-300 rounded-lg"
+          >
+            <option value="all">All statuses</option>
+            <option value="pending">Pending</option>
+            <option value="in-transit">In transit</option>
+            <option value="delivered">Delivered</option>
+            <option value="cancelled">Cancelled</option>
+          </select>
+          <select
+            value={carrierFilter}
+            onChange={(event) => setCarrierFilter(event.target.value)}
+            className="px-4 py-3 border border-gray-300 rounded-lg"
+          >
+            <option value="all">All carriers</option>
+            {carriers.map((carrier) => (
+              <option key={carrier} value={carrier}>
+                {carrier}
+              </option>
+            ))}
+          </select>
+        </div>
         <div className="grid gap-4">
-          {shipments.map((shipment) => (
+          {visibleShipments.map((shipment) => (
             <div key={shipment.id} className="glass-effect p-6 rounded-2xl">
               <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
                 <div>
@@ -82,6 +137,9 @@ export default function AdminShipmentsPage() {
               </div>
             </div>
           ))}
+          {visibleShipments.length === 0 && (
+            <p className="text-gray-600">No shipments match these filters.</p>
+          )}
         </div>
       </div>
     </main>

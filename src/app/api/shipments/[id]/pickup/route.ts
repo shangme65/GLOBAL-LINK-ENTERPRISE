@@ -3,7 +3,12 @@ import { NextResponse } from "next/server";
 import { z } from "zod";
 import { authOptions } from "@/lib/auth";
 import { getCarrierProvider } from "@/lib/carriers";
+import { retryCarrierOperation } from "@/lib/carriers";
 import { prisma } from "@/lib/prisma";
+import {
+  getApiRequestId,
+  reportApiError,
+} from "@/lib/api-observability";
 
 const pickupSchema = z.object({
   pickupDate: z.string().datetime(),
@@ -19,6 +24,7 @@ export async function POST(
   request: Request,
   context: RouteContext
 ) {
+  const requestId = getApiRequestId(request);
   const session = await getServerSession(authOptions);
 
   if (!session?.user.id) {
@@ -45,10 +51,29 @@ export async function POST(
       return NextResponse.json({ error: "Forbidden" }, { status: 403 });
     }
 
-    const result = await getCarrierProvider().schedulePickup({
-      trackingNumber: shipment.trackingNumber,
-      ...body,
+    const existingPickup = await prisma.pickup.findFirst({
+      where: {
+        shipmentId: shipment.id,
+        pickupDate: new Date(body.pickupDate),
+        pickupWindow: body.pickupWindow,
+        instructions: body.instructions ?? null,
+      },
     });
+
+    if (existingPickup) {
+      return NextResponse.json({
+        pickup: existingPickup,
+        confirmation: `existing-${existingPickup.id}`,
+        duplicate: true,
+      });
+    }
+
+    const result = await retryCarrierOperation(() =>
+      getCarrierProvider(shipment.carrier).schedulePickup({
+        trackingNumber: shipment.trackingNumber,
+        ...body,
+      })
+    );
     const pickup = await prisma.pickup.create({
       data: {
         shipmentId: shipment.id,
@@ -74,9 +99,17 @@ export async function POST(
       );
     }
 
-    console.error("Failed to schedule pickup:", error);
+    reportApiError(
+      {
+        requestId,
+        route: "/api/shipments/[id]/pickup",
+        operation: "POST",
+        shipmentId: context.params.id,
+      },
+      error
+    );
     return NextResponse.json(
-      { error: "Failed to schedule pickup" },
+      { error: "Failed to schedule pickup", requestId },
       { status: 500 }
     );
   }

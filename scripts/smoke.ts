@@ -18,10 +18,22 @@ async function check(
   }
 
   console.log(`PASS ${name} (${response.status})`);
+  return response;
 }
 
 async function main() {
-  await check("health", "/api/health", 200);
+  const healthResponse = await check("health", "/api/health", 200);
+  const health = await healthResponse.json();
+
+  if (health.status !== "ready" || health.database !== "connected") {
+    throw new Error(
+      `health: expected ready database, received ${JSON.stringify(health)}`
+    );
+  }
+  console.log("PASS health readiness");
+
+  await check("homepage", "/", 200);
+  await check("API docs", "/api-docs", 200);
   await check("unknown tracking", "/api/tracking/UNKNOWN-TRACKING", 404);
   await check("API key protection", "/api/v1/shipments", 401);
   console.log(`Smoke checks passed for ${baseUrl}`);

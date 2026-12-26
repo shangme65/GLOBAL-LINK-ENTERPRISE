@@ -7,6 +7,7 @@ import {
   shipmentStatusUpdateSchema,
   calculateShippingQuote,
   quoteSchema,
+  validateAddress,
 } from "../src/lib/shipments";
 
 describe("shipment status transitions", () => {
@@ -56,6 +57,33 @@ describe("shipment status transitions", () => {
       assert.equal(express.total > standard.total, true);
       assert.equal(express.estimatedDays, 2);
     });
+
+    it("only adds insurance when selected", () => {
+      const uninsured = calculateShippingQuote(
+        quoteSchema.parse({
+          origin: "Los Angeles, USA",
+          destination: "New York, USA",
+          weight: 10,
+          dimensions: "30x20x15 cm",
+          service: "standard",
+          declaredValue: 100,
+        })
+      );
+      const insured = calculateShippingQuote(
+        quoteSchema.parse({
+          origin: "Los Angeles, USA",
+          destination: "New York, USA",
+          weight: 10,
+          dimensions: "30x20x15 cm",
+          service: "standard",
+          declaredValue: 100,
+          insuranceSelected: true,
+        })
+      );
+
+      assert.equal(uninsured.insurance, 0);
+      assert.equal(insured.insurance, 1);
+    });
   });
 
   it("rejects invalid and terminal transitions", () => {
@@ -104,5 +132,31 @@ describe("shipment validation", () => {
     });
 
     assert.equal(result.success, false);
+  });
+
+  it("validates required address fields", () => {
+    const valid = validateAddress({
+      label: "Home",
+      type: "sender",
+      name: "Test User",
+      line1: "123 Main Street",
+      city: "Los Angeles",
+      state: "California",
+      postalCode: "90001",
+      country: "USA",
+    });
+    const invalid = validateAddress({
+      label: "Home",
+      type: "sender",
+      name: "Test User",
+      line1: "---",
+      city: "Los Angeles",
+      state: "California",
+      postalCode: "---",
+      country: "USA",
+    });
+
+    assert.equal(valid.valid, true);
+    assert.equal(invalid.valid, false);
   });
 });

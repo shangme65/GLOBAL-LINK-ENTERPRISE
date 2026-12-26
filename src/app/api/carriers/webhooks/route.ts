@@ -3,6 +3,12 @@ import { z } from "zod";
 import { verifyCarrierWebhook } from "@/lib/carriers";
 import { prisma } from "@/lib/prisma";
 import { canTransitionShipmentStatus } from "@/lib/shipments";
+import { sendShipmentStatusEmail } from "@/lib/email";
+import { sendLiveShipmentNotifications } from "@/lib/shipment-notifications";
+import {
+  getApiRequestId,
+  reportApiError,
+} from "@/lib/api-observability";
 
 const webhookSchema = z.object({
   eventId: z.string().trim().min(1).max(255),
@@ -13,12 +19,13 @@ const webhookSchema = z.object({
 });
 
 export async function POST(request: Request) {
+  const requestId = getApiRequestId(request);
   const rawBody = await request.text();
   const signature = request.headers.get("x-carrier-signature");
 
   if (!verifyCarrierWebhook(rawBody, signature)) {
     return NextResponse.json(
-      { error: "Invalid webhook signature" },
+      { error: "Invalid webhook signature", requestId },
       { status: 401 }
     );
   }
@@ -35,6 +42,21 @@ export async function POST(request: Request) {
 
     const shipment = await prisma.shipment.findUnique({
       where: { trackingNumber: body.trackingNumber },
+      include: {
+        user: {
+          select: {
+            id: true,
+            email: true,
+            name: true,
+            phone: true,
+            smsEnabled: true,
+            pushEnabled: true,
+            pushSubscriptions: {
+              select: { endpoint: true, p256dh: true, auth: true },
+            },
+          },
+        },
+      },
     });
 
     if (!shipment) {
@@ -82,21 +104,44 @@ export async function POST(request: Request) {
       }),
     ]);
 
+    await sendShipmentStatusEmail(
+      shipment.user.email,
+      shipment.trackingNumber,
+      body.status,
+      shipment.user.name
+    );
+    await sendLiveShipmentNotifications(
+      shipment.user,
+      shipment.trackingNumber,
+      body.status
+    );
+
     return NextResponse.json({ received: true });
   } catch (error) {
+    if (error instanceof SyntaxError) {
+      return NextResponse.json(
+        { error: "Invalid JSON payload", requestId },
+        { status: 400 }
+      );
+    }
+
     if (error instanceof z.ZodError) {
       return NextResponse.json(
         {
           error: "Invalid webhook payload",
           issues: error.issues,
+          requestId,
         },
         { status: 400 }
       );
     }
 
-    console.error("Failed to process carrier webhook:", error);
+    reportApiError(
+      { requestId, route: "/api/carriers/webhooks", operation: "POST" },
+      error
+    );
     return NextResponse.json(
-      { error: "Failed to process carrier webhook" },
+      { error: "Failed to process carrier webhook", requestId },
       { status: 500 }
     );
   }

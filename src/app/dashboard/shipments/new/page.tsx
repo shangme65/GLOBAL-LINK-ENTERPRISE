@@ -156,11 +156,18 @@ export default function NewShipmentPage() {
   const [declaredValue, setDeclaredValue] = useState("0");
   const [service, setService] = useState("standard");
   const [customsRequired, setCustomsRequired] = useState(false);
+  const [quantity, setQuantity] = useState("1");
+  const [insuranceSelected, setInsuranceSelected] = useState(false);
+  const [customsDocuments, setCustomsDocuments] = useState("");
   const [saveAddresses, setSaveAddresses] = useState(true);
   const [quote, setQuote] = useState<{
     total: number;
     currency: string;
     estimatedDays: number;
+    base: number;
+    distanceAdjustment: number;
+    serviceAdjustment: number;
+    insurance: number;
   } | null>(null);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState("");
@@ -199,6 +206,32 @@ export default function NewShipmentPage() {
     setQuote(null);
 
     try {
+      const addressResponses = await Promise.all([
+        fetch("/api/addresses/validate", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(sender),
+        }),
+        fetch("/api/addresses/validate", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(recipient),
+        }),
+      ]);
+      const validatedAddresses = await Promise.all(
+        addressResponses.map((response) => response.json())
+      );
+      const invalidAddress = validatedAddresses.find(
+        (result) => !result.valid
+      );
+      if (invalidAddress) {
+        throw new Error(
+          invalidAddress.issues?.[0] ||
+            invalidAddress.error ||
+            "Address validation failed"
+        );
+      }
+
       const response = await fetch("/api/quotes", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -209,6 +242,7 @@ export default function NewShipmentPage() {
           dimensions,
           service,
           declaredValue: Number(declaredValue),
+          insuranceSelected,
         }),
       });
       const data = await response.json();
@@ -278,6 +312,14 @@ export default function NewShipmentPage() {
           service,
           declaredValue: Number(declaredValue),
           customsRequired,
+          quantity: Number(quantity),
+          insuranceSelected,
+          customsDocuments: customsRequired
+            ? customsDocuments
+                .split(",")
+                .map((document) => document.trim())
+                .filter(Boolean)
+            : [],
           estimatedDelivery: estimatedDelivery.toISOString(),
         }),
       });
@@ -389,6 +431,15 @@ export default function NewShipmentPage() {
             placeholder="Declared value"
             className="px-4 py-3 border border-gray-300 rounded-lg"
           />
+          <input
+            type="number"
+            min="1"
+            step="1"
+            value={quantity}
+            onChange={(event) => setQuantity(event.target.value)}
+            placeholder="Package quantity"
+            className="px-4 py-3 border border-gray-300 rounded-lg"
+          />
           <select
             value={service}
             onChange={(event) => setService(event.target.value)}
@@ -412,6 +463,22 @@ export default function NewShipmentPage() {
             onChange={(event) => setCustomsRequired(event.target.checked)}
           />
           International shipment requiring customs
+        </label>
+        {customsRequired && (
+          <input
+            value={customsDocuments}
+            onChange={(event) => setCustomsDocuments(event.target.value)}
+            placeholder="Customs document names (comma separated)"
+            className="w-full px-4 py-3 border border-gray-300 rounded-lg"
+          />
+        )}
+        <label className="flex items-center gap-3">
+          <input
+            type="checkbox"
+            checked={insuranceSelected}
+            onChange={(event) => setInsuranceSelected(event.target.checked)}
+          />
+          Add shipment insurance
         </label>
         <label className="flex items-center gap-3">
           <input
@@ -439,6 +506,12 @@ export default function NewShipmentPage() {
           <p className="text-gray-600">
             Estimated delivery in {quote.estimatedDays} days
           </p>
+          <dl className="mt-4 grid sm:grid-cols-2 gap-2 text-sm text-gray-700">
+            <div><dt className="inline">Base:</dt> <dd className="inline">{quote.currency} {quote.base.toFixed(2)}</dd></div>
+            <div><dt className="inline">Distance:</dt> <dd className="inline">{quote.currency} {quote.distanceAdjustment.toFixed(2)}</dd></div>
+            <div><dt className="inline">Service:</dt> <dd className="inline">{quote.currency} {quote.serviceAdjustment.toFixed(2)}</dd></div>
+            <div><dt className="inline">Insurance:</dt> <dd className="inline">{quote.currency} {quote.insurance.toFixed(2)}</dd></div>
+          </dl>
         </div>
       )}
 

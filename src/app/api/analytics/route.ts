@@ -2,6 +2,14 @@ import { getServerSession } from "next-auth/next";
 import { NextResponse } from "next/server";
 import { authOptions } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
+import { sendAnalyticsEvent } from "@/lib/analytics-provider";
+import { z } from "zod";
+
+const eventSchema = z.object({
+  name: z.string().trim().min(1).max(200),
+  properties: z.record(z.unknown()).default({}),
+  occurredAt: z.string().datetime().optional(),
+});
 
 export async function GET() {
   const session = await getServerSession(authOptions);
@@ -34,4 +42,40 @@ export async function GET() {
       paidRevenueCents: revenue._sum.amount || 0,
     },
   });
+}
+
+export async function POST(request: Request) {
+  const session = await getServerSession(authOptions);
+  if (!session?.user.id) {
+    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  }
+
+  try {
+    const event = eventSchema.parse(await request.json());
+    await sendAnalyticsEvent({
+      ...event,
+      properties: {
+        ...event.properties,
+        userId: session.user.id,
+      },
+    });
+    return NextResponse.json({ accepted: true });
+  } catch (error) {
+    if (error instanceof z.ZodError) {
+      return NextResponse.json(
+        { error: "Invalid analytics event", issues: error.issues },
+        { status: 400 }
+      );
+    }
+
+    return NextResponse.json(
+      {
+        error:
+          error instanceof Error
+            ? error.message
+            : "Failed to send analytics event",
+      },
+      { status: 503 }
+    );
+  }
 }

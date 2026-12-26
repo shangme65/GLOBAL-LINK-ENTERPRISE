@@ -85,9 +85,17 @@ export default function PaymentsPage() {
                 {payment.receiptUrl && payment.status === "paid" && (
                   <Link
                     href={payment.receiptUrl}
-                    className="text-primary-600 font-semibold"
+                    className="text-primary-600 font-semibold block"
                   >
                     Download receipt
+                  </Link>
+                )}
+                {payment.status === "paid" && (
+                  <Link
+                    href={`/api/payments/${payment.id}/invoice`}
+                    className="text-primary-600 font-semibold block"
+                  >
+                    Download invoice
                   </Link>
                 )}
               </div>

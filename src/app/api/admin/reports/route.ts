@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import { requireStaffRole } from "@/lib/admin";
 import { prisma } from "@/lib/prisma";
 
-export async function GET() {
+export async function GET(request: Request) {
   const authorization = await requireStaffRole(["ADMIN", "OPERATIONS"]);
 
   if (authorization.status !== 200) {
@@ -42,8 +42,7 @@ export async function GET() {
       }),
     ]);
 
-    return NextResponse.json({
-      reports: {
+    const reports = {
         shipments,
         paidRevenueCents: paidPayments._sum.amount || 0,
         openClaims,
@@ -55,8 +54,26 @@ export async function GET() {
           status: item.status,
           count: item._count.status,
         })),
-      },
-    });
+      };
+
+    const { searchParams } = new URL(request.url);
+    if (searchParams.get("format") === "csv") {
+      const csvRows = [
+        "metric,value",
+        `shipments,${reports.shipments}`,
+        `paidRevenueCents,${reports.paidRevenueCents}`,
+        `openClaims,${reports.openClaims}`,
+      ];
+
+      return new NextResponse(csvRows.join("\n"), {
+        headers: {
+          "Content-Type": "text/csv",
+          "Content-Disposition": 'attachment; filename="admin-report.csv"',
+        },
+      });
+    }
+
+    return NextResponse.json({ reports });
   } catch (error) {
     console.error("Failed to fetch admin reports:", error);
     return NextResponse.json(

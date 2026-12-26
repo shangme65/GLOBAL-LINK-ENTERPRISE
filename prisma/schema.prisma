@@ -43,6 +43,22 @@ model User {
   auditLogs            AuditLog[]
   apiKeys              ApiKey[]
   webhookSubscriptions WebhookSubscription[]
+  supportTickets       SupportTicket[]
+}
+
+model SupportTicket {
+  id                String   @id @default(cuid())
+  userId            String
+  user              User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  providerTicketId  String?
+  subject           String
+  description       String
+  status            String   @default("open")
+  createdAt         DateTime @default(now())
+  updatedAt         DateTime @updatedAt
+
+  @@index([userId, status])
+  @@index([providerTicketId])
 }
 
 model Shipment {
@@ -64,6 +80,11 @@ model Shipment {
   carrierReference String? @unique
   labelData        String?
   labelFormat      String?
+  deliveryProof    String?
+  deliveryException String?
+  quantity         Int      @default(1)
+  insuranceSelected Boolean @default(false)
+  customsDocuments Json?
 
   estimatedDelivery DateTime?
   actualDelivery    DateTime?
@@ -75,6 +96,10 @@ model Shipment {
   pickups         Pickup[]
   payment         Payment?
   claims          Claim[]
+
+  @@index([userId, status])
+  @@index([carrier, status])
+  @@index([createdAt])
 }
 
 model Payment {
@@ -165,8 +190,28 @@ model WebhookSubscription {
   events    String[]
   active    Boolean  @default(true)
   createdAt DateTime @default(now())
+  deliveries WebhookDelivery[]
 
   @@index([userId, active])
+}
+
+model WebhookDelivery {
+  id             String   @id @default(cuid())
+  subscriptionId String
+  subscription   WebhookSubscription @relation(fields: [subscriptionId], references: [id], onDelete: Cascade)
+  userId         String
+  event          String
+  payload        Json
+  body           String
+  signature      String
+  status         String   @default("pending")
+  attempts       Int      @default(0)
+  lastError      String?
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  @@index([status, createdAt])
+  @@index([subscriptionId, createdAt])
 }
 
 model PushSubscription {
@@ -234,6 +279,8 @@ model TrackingHistory {
   location    String
   description String
   timestamp   DateTime @default(now())
+
+  @@index([shipmentId, timestamp])
 }
 
 model Notification {
@@ -247,4 +294,20 @@ model Notification {
   type    String  @default("info") // info, success, warning, error
 
   createdAt DateTime @default(now())
+}
+
+model NotificationDelivery {
+  id        String   @id @default(cuid())
+  userId    String
+  channel   String
+  subject   String
+  body      String
+  status    String   @default("pending")
+  attempts  Int      @default(0)
+  lastError String?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([status, createdAt])
+  @@index([userId, channel])
 }

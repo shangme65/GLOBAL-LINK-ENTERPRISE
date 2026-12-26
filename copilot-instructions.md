@@ -163,8 +163,8 @@ NEXTAUTH_URL="http://localhost:3000"
 NEXTAUTH_SECRET="generate-with-openssl-rand-base64-32"
 
 # Email Configuration
-EMAIL_USER="your-email@gmail.com"
-EMAIL_PASSWORD="your-app-password"
+RESEND_API_KEY="re_..."
+RESEND_FROM_EMAIL="sender@verified-domain.com"
 
 # Admin Account (First-time initialization)
 ORIGIN_ADMIN_EMAIL="admin@example.com"

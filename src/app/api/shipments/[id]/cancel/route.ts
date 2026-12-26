@@ -2,16 +2,22 @@ import { getServerSession } from "next-auth/next";
 import { NextResponse } from "next/server";
 import { authOptions } from "@/lib/auth";
 import { getCarrierProvider } from "@/lib/carriers";
+import { retryCarrierOperation } from "@/lib/carriers";
 import { prisma } from "@/lib/prisma";
+import {
+  getApiRequestId,
+  reportApiError,
+} from "@/lib/api-observability";
 
 type RouteContext = {
   params: { id: string };
 };
 
 export async function POST(
-  _request: Request,
+  request: Request,
   context: RouteContext
 ) {
+  const requestId = getApiRequestId(request);
   const session = await getServerSession(authOptions);
 
   if (!session?.user.id) {
@@ -41,13 +47,20 @@ export async function POST(
       shipment.status === "delivered" ||
       shipment.status === "cancelled"
     ) {
+      if (shipment.status === "cancelled") {
+        return NextResponse.json({ success: true, alreadyCancelled: true });
+      }
       return NextResponse.json(
         { error: "Shipment cannot be cancelled" },
         { status: 409 }
       );
     }
 
-    await getCarrierProvider().cancelShipment(shipment.trackingNumber);
+    await retryCarrierOperation(() =>
+      getCarrierProvider(shipment.carrier).cancelShipment(
+        shipment.trackingNumber
+      )
+    );
     await prisma.$transaction([
       prisma.shipment.update({
         where: { id: shipment.id },
@@ -73,9 +86,17 @@ export async function POST(
 
     return NextResponse.json({ success: true });
   } catch (error) {
-    console.error("Failed to cancel shipment:", error);
+    reportApiError(
+      {
+        requestId,
+        route: "/api/shipments/[id]/cancel",
+        operation: "POST",
+        shipmentId: context.params.id,
+      },
+      error
+    );
     return NextResponse.json(
-      { error: "Failed to cancel shipment" },
+      { error: "Failed to cancel shipment", requestId },
       { status: 500 }
     );
   }

@@ -9,6 +9,18 @@ const coreEnvironmentSchema = z.object({
 
 const productionEnvironmentSchema = coreEnvironmentSchema.extend({
   CARRIER_WEBHOOK_SECRET: z.string().min(32),
+  CARRIER_API_BASE_URL: z.string().url(),
+  CARRIER_API_TOKEN: z.string().min(8),
+  ADDRESS_VALIDATION_API_BASE_URL: z.string().url(),
+  ADDRESS_VALIDATION_API_TOKEN: z.string().min(8),
+  CUSTOMS_TAX_API_BASE_URL: z.string().url(),
+  CUSTOMS_TAX_API_TOKEN: z.string().min(8),
+  SUPPORT_API_BASE_URL: z.string().url(),
+  SUPPORT_API_TOKEN: z.string().min(8),
+  ANALYTICS_API_BASE_URL: z.string().url(),
+  ANALYTICS_API_TOKEN: z.string().min(8),
+  CRON_SECRET: z.string().min(32),
+  ALERT_WEBHOOK_URL: z.string().url().optional(),
   STRIPE_SECRET_KEY: z.string().startsWith("sk_"),
   STRIPE_WEBHOOK_SECRET: z.string().startsWith("whsec_"),
   TWILIO_ACCOUNT_SID: z.string().startsWith("AC"),
@@ -23,8 +35,8 @@ const productionEnvironmentSchema = coreEnvironmentSchema.extend({
       "VAPID_SUBJECT must be a mailto URL or HTTPS URL"
     ),
   NEXT_PUBLIC_VAPID_PUBLIC_KEY: z.string().min(20),
-  EMAIL_USER: z.string().email(),
-  EMAIL_PASSWORD: z.string().min(8),
+  RESEND_API_KEY: z.string().startsWith("re_"),
+  RESEND_FROM_EMAIL: z.string().email(),
   ORIGIN_ADMIN_EMAIL: z.string().email(),
   ORIGIN_ADMIN_PASSWORD: z.string().min(8),
 });

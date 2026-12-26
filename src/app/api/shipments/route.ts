@@ -8,6 +8,10 @@ import {
   isShipmentStatus,
   shipmentCreateSchema,
 } from "@/lib/shipments";
+import {
+  getApiRequestId,
+  reportApiError,
+} from "@/lib/api-observability";
 
 export const dynamic = "force-dynamic";
 
@@ -18,6 +22,7 @@ function getTrackingNumber() {
 }
 
 export async function GET(request: Request) {
+  const requestId = getApiRequestId(request);
   const session = await getServerSession(authOptions);
 
   if (!session?.user.id) {
@@ -63,15 +68,19 @@ export async function GET(request: Request) {
 
     return NextResponse.json({ shipments });
   } catch (error) {
-    console.error("Failed to fetch shipments:", error);
+    reportApiError(
+      { requestId, route: "/api/shipments", operation: "GET" },
+      error
+    );
     return NextResponse.json(
-      { error: "Failed to fetch shipments" },
+      { error: "Failed to fetch shipments", requestId },
       { status: 500 }
     );
   }
 }
 
 export async function POST(request: Request) {
+  const requestId = getApiRequestId(request);
   const session = await getServerSession(authOptions);
 
   if (!session?.user.id) {
@@ -94,6 +103,9 @@ export async function POST(request: Request) {
           service: body.service,
           declaredValue: body.declaredValue,
           customsRequired: body.customsRequired,
+          quantity: body.quantity,
+          insuranceSelected: body.insuranceSelected,
+          customsDocuments: body.customsDocuments,
           estimatedDelivery: body.estimatedDelivery
             ? new Date(body.estimatedDelivery)
             : null,
@@ -124,9 +136,12 @@ export async function POST(request: Request) {
       );
     }
 
-    console.error("Failed to create shipment:", error);
+    reportApiError(
+      { requestId, route: "/api/shipments", operation: "POST" },
+      error
+    );
     return NextResponse.json(
-      { error: "Failed to create shipment" },
+      { error: "Failed to create shipment", requestId },
       { status: 500 }
     );
   }

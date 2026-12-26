@@ -4,10 +4,16 @@ import { z } from "zod";
 import { authOptions } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { dispatchWebhook } from "@/lib/webhooks";
+import { sendShipmentStatusEmail } from "@/lib/email";
+import { sendLiveShipmentNotifications } from "@/lib/shipment-notifications";
 import {
   canTransitionShipmentStatus,
   shipmentStatusUpdateSchema,
 } from "@/lib/shipments";
+import {
+  getApiRequestId,
+  reportApiError,
+} from "@/lib/api-observability";
 
 export const dynamic = "force-dynamic";
 
@@ -26,6 +32,19 @@ async function getAuthorizedShipment(id: string) {
     where: { id },
     include: {
       payment: true,
+      user: {
+        select: {
+          id: true,
+          email: true,
+          name: true,
+          phone: true,
+          smsEnabled: true,
+          pushEnabled: true,
+          pushSubscriptions: {
+            select: { endpoint: true, p256dh: true, auth: true },
+          },
+        },
+      },
       trackingHistory: {
         orderBy: { timestamp: "desc" },
       },
@@ -45,9 +64,10 @@ async function getAuthorizedShipment(id: string) {
 }
 
 export async function GET(
-  _request: Request,
+  request: Request,
   context: RouteContext
 ) {
+  const requestId = getApiRequestId(request);
   try {
     const result = await getAuthorizedShipment(context.params.id);
 
@@ -67,9 +87,17 @@ export async function GET(
 
     return NextResponse.json({ shipment: result.shipment });
   } catch (error) {
-    console.error("Failed to fetch shipment:", error);
+    reportApiError(
+      {
+        requestId,
+        route: "/api/shipments/[id]",
+        operation: "GET",
+        shipmentId: context.params.id,
+      },
+      error
+    );
     return NextResponse.json(
-      { error: "Failed to fetch shipment" },
+      { error: "Failed to fetch shipment", requestId },
       { status: 500 }
     );
   }
@@ -79,6 +107,7 @@ export async function PATCH(
   request: Request,
   context: RouteContext
 ) {
+  const requestId = getApiRequestId(request);
   try {
     const result = await getAuthorizedShipment(context.params.id);
 
@@ -155,6 +184,17 @@ export async function PATCH(
       trackingNumber: result.shipment.trackingNumber,
       status: body.status,
     });
+    await sendShipmentStatusEmail(
+      result.shipment.user.email,
+      result.shipment.trackingNumber,
+      body.status,
+      result.shipment.user.name
+    );
+    await sendLiveShipmentNotifications(
+      result.shipment.user,
+      result.shipment.trackingNumber,
+      body.status
+    );
 
     return NextResponse.json({ shipment });
   } catch (error) {
@@ -168,9 +208,17 @@ export async function PATCH(
       );
     }
 
-    console.error("Failed to update shipment:", error);
+    reportApiError(
+      {
+        requestId,
+        route: "/api/shipments/[id]",
+        operation: "PATCH",
+        shipmentId: context.params.id,
+      },
+      error
+    );
     return NextResponse.json(
-      { error: "Failed to update shipment" },
+      { error: "Failed to update shipment", requestId },
       { status: 500 }
     );
   }

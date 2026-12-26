@@ -3,12 +3,12 @@ import { NextResponse } from "next/server";
 import { z } from "zod";
 import { authOptions } from "@/lib/auth";
 import {
-  calculatePaymentAmount,
   checkoutSchema,
   getStripe,
 } from "@/lib/payments";
 import { prisma } from "@/lib/prisma";
 import { assessFraudRisk } from "@/lib/fraud";
+import { getLiveQuote } from "@/lib/live-quote";
 
 export async function POST(request: Request) {
   const session = await getServerSession(authOptions);
@@ -48,7 +48,16 @@ export async function POST(request: Request) {
       );
     }
 
-    const amount = calculatePaymentAmount(shipment);
+    const quote = await getLiveQuote({
+      origin: shipment.origin,
+      destination: shipment.destination,
+      weight: shipment.weight,
+      dimensions: shipment.dimensions,
+      service: shipment.service,
+      declaredValue: shipment.declaredValue,
+      insuranceSelected: shipment.insuranceSelected,
+    });
+    const amount = Math.round(quote.total * 100);
     const user = await prisma.user.findUnique({
       where: { id: shipment.userId },
       select: { createdAt: true },
@@ -56,12 +65,19 @@ export async function POST(request: Request) {
     const accountAgeDays = user
       ? (Date.now() - user.createdAt.getTime()) / 86_400_000
       : 0;
+    const recentPaymentsCount = await prisma.payment.count({
+      where: {
+        userId: shipment.userId,
+        createdAt: { gte: new Date(Date.now() - 24 * 60 * 60 * 1000) },
+      },
+    });
     const fraud = assessFraudRisk({
       amountCents: amount,
       declaredValue: shipment.declaredValue,
       origin: shipment.origin,
       destination: shipment.destination,
       accountAgeDays,
+      recentPaymentsCount,
     });
 
     if (fraud.decision === "block") {

@@ -2,6 +2,7 @@
 
 import { motion } from "framer-motion";
 import { useEffect, useState } from "react";
+import Link from "next/link";
 import {
   FaShippingFast,
   FaBoxOpen,
@@ -15,6 +16,14 @@ type Shipment = {
   trackingNumber: string;
   destination: string;
   status: ShipmentStatus;
+};
+
+type Notification = {
+  id: string;
+  title: string;
+  message: string;
+  read: boolean;
+  createdAt: string;
 };
 
 const statusStyles: Record<ShipmentStatus, string> = {
@@ -33,20 +42,31 @@ const statusLabels: Record<ShipmentStatus, string> = {
 
 export default function DashboardPage() {
   const [shipments, setShipments] = useState<Shipment[]>([]);
+  const [notifications, setNotifications] = useState<Notification[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
 
   useEffect(() => {
     const loadShipments = async () => {
       try {
-        const response = await fetch("/api/shipments");
-        const data = await response.json();
+        const [shipmentsResponse, notificationsResponse] = await Promise.all([
+          fetch("/api/shipments"),
+          fetch("/api/notifications"),
+        ]);
+        const shipmentsData = await shipmentsResponse.json();
+        const notificationsData = await notificationsResponse.json();
 
-        if (response.ok) {
-          setShipments(data.shipments);
-        } else {
-          throw new Error(data.error || "Failed to load shipments");
+        if (!shipmentsResponse.ok) {
+          throw new Error(shipmentsData.error || "Failed to load shipments");
         }
+        if (!notificationsResponse.ok) {
+          throw new Error(
+            notificationsData.error || "Failed to load notifications"
+          );
+        }
+
+        setShipments(shipmentsData.shipments);
+        setNotifications(notificationsData.notifications || []);
       } catch (loadError) {
         setError(
           loadError instanceof Error
@@ -74,6 +94,9 @@ export default function DashboardPage() {
   ).length;
   const deliveredShipments = shipments.filter(
     (shipment) => shipment.status === "delivered"
+  ).length;
+  const unreadNotifications = notifications.filter(
+    (notification) => !notification.read
   ).length;
 
   const stats = [
@@ -199,6 +222,7 @@ export default function DashboardPage() {
         transition={{ delay: 0.8 }}
         className="grid grid-cols-1 md:grid-cols-3 gap-6"
       >
+        <Link href="/dashboard/shipments/new">
         <motion.button
           whileHover={{ scale: 1.05 }}
           whileTap={{ scale: 0.95 }}
@@ -210,7 +234,9 @@ export default function DashboardPage() {
           <h3 className="font-semibold text-gray-800 mb-2">New Shipment</h3>
           <p className="text-sm text-gray-600">Create a new shipment request</p>
         </motion.button>
+        </Link>
 
+        <Link href="/track">
         <motion.button
           whileHover={{ scale: 1.05 }}
           whileTap={{ scale: 0.95 }}
@@ -222,7 +248,9 @@ export default function DashboardPage() {
           <h3 className="font-semibold text-gray-800 mb-2">Track Shipment</h3>
           <p className="text-sm text-gray-600">Track your shipment status</p>
         </motion.button>
+        </Link>
 
+        <Link href="/analytics">
         <motion.button
           whileHover={{ scale: 1.05 }}
           whileTap={{ scale: 0.95 }}
@@ -234,6 +262,32 @@ export default function DashboardPage() {
           <h3 className="font-semibold text-gray-800 mb-2">View Reports</h3>
           <p className="text-sm text-gray-600">Access shipping reports</p>
         </motion.button>
+        </Link>
+      </motion.div>
+
+      <motion.div
+        initial={{ opacity: 0, y: 20 }}
+        animate={{ opacity: 1, y: 0 }}
+        className="grid grid-cols-1 md:grid-cols-2 gap-6"
+      >
+        <div className="glass-effect p-6 rounded-2xl">
+          <h2 className="text-xl font-bold text-gray-900 mb-3">Pending actions</h2>
+          <p className="text-gray-700">
+            {pendingShipments} shipment{pendingShipments === 1 ? "" : "s"} awaiting pickup or progress
+          </p>
+          <Link href="/dashboard/shipments" className="text-primary-600 font-semibold">
+            Review shipments
+          </Link>
+        </div>
+        <div className="glass-effect p-6 rounded-2xl">
+          <h2 className="text-xl font-bold text-gray-900 mb-3">Notification center</h2>
+          <p className="text-gray-700">
+            {unreadNotifications} unread notification{unreadNotifications === 1 ? "" : "s"}
+          </p>
+          <Link href="/dashboard/notifications" className="text-primary-600 font-semibold">
+            Open notifications
+          </Link>
+        </div>
       </motion.div>
     </div>
   );

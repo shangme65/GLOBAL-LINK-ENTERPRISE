@@ -44,3 +44,4 @@ prisma/*.db-journal
 !.vscode/launch.json
 !.vscode/extensions.json
 .idea
+.env*

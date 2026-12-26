@@ -1,9 +1,9 @@
-import { createHash, createHmac, timingSafeEqual } from "crypto";
+import { createHmac, timingSafeEqual } from "crypto";
 
 export type CarrierLabel = {
   reference: string;
   labelData: string;
-  format: "text/plain";
+  format: string;
 };
 
 export type CarrierStatusEvent = {
@@ -28,9 +28,47 @@ export interface CarrierProvider {
     pickupWindow: string;
     instructions?: string;
   }): Promise<{ confirmation: string }>;
+  reconcileStatus?(trackingNumber: string): Promise<{
+    status: string;
+    location?: string;
+    description?: string;
+  }>;
 }
 
-export class GlobalLinkCarrierProvider implements CarrierProvider {
+export class LiveCarrierProvider implements CarrierProvider {
+  constructor(private readonly carrierName: string) {}
+
+  private getConfig() {
+    const baseUrl = process.env.CARRIER_API_BASE_URL?.trim();
+    const token = process.env.CARRIER_API_TOKEN?.trim();
+    if (!baseUrl || !token) {
+      throw new Error(
+        "Live carrier integration requires CARRIER_API_BASE_URL and CARRIER_API_TOKEN"
+      );
+    }
+    return { baseUrl: baseUrl.replace(/\/$/, ""), token };
+  }
+
+  private async request(path: string, body: Record<string, unknown>) {
+    const { baseUrl, token } = this.getConfig();
+    const response = await fetch(`${baseUrl}${path}`, {
+      method: "POST",
+      headers: {
+        Authorization: `Bearer ${token}`,
+        "Content-Type": "application/json",
+        "X-Carrier": this.carrierName,
+      },
+      body: JSON.stringify(body),
+    });
+    const text = await response.text();
+    if (!response.ok) {
+      throw new Error(
+        `Carrier API ${path} failed (${response.status})${text ? `: ${text.slice(0, 300)}` : ""}`
+      );
+    }
+    return text ? JSON.parse(text) : {};
+  }
+
   async createLabel(shipment: {
     trackingNumber: string;
     origin: string;
@@ -38,29 +76,25 @@ export class GlobalLinkCarrierProvider implements CarrierProvider {
     weight: number;
     dimensions: string;
   }) {
-    const label = [
-      "GLOBAL LINK SHIPPING LABEL",
-      `Tracking: ${shipment.trackingNumber}`,
-      `From: ${shipment.origin}`,
-      `To: ${shipment.destination}`,
-      `Weight: ${shipment.weight} kg`,
-      `Dimensions: ${shipment.dimensions}`,
-      "Carrier: Global Link",
-    ].join("\n");
-
+    const result = await this.request("/labels", {
+      carrier: this.carrierName,
+      ...shipment,
+    });
+    if (!result.reference || !result.labelData) {
+      throw new Error("Carrier API label response is missing reference or labelData");
+    }
     return {
-      reference: `GLC-${createHash("sha256")
-        .update(shipment.trackingNumber)
-        .digest("hex")
-        .slice(0, 12)
-        .toUpperCase()}`,
-      labelData: Buffer.from(label).toString("base64"),
-      format: "text/plain" as const,
+      reference: String(result.reference),
+      labelData: String(result.labelData),
+      format: String(result.format || "application/pdf"),
     };
   }
 
-  async cancelShipment(_trackingNumber: string) {
-    return;
+  async cancelShipment(trackingNumber: string) {
+    await this.request(`/shipments/${encodeURIComponent(trackingNumber)}/cancel`, {
+      carrier: this.carrierName,
+      trackingNumber,
+    });
   }
 
   async schedulePickup(input: {
@@ -68,20 +102,59 @@ export class GlobalLinkCarrierProvider implements CarrierProvider {
     pickupDate: string;
     pickupWindow: string;
   }) {
+    const result = await this.request("/pickups", {
+      carrier: this.carrierName,
+      ...input,
+    });
+    if (!result.confirmation) {
+      throw new Error("Carrier API pickup response is missing confirmation");
+    }
     return {
-      confirmation: `PU-${createHash("sha256")
-        .update(
-          `${input.trackingNumber}:${input.pickupDate}:${input.pickupWindow}`
-        )
-        .digest("hex")
-        .slice(0, 10)
-        .toUpperCase()}`,
+      confirmation: String(result.confirmation),
+    };
+  }
+
+  async reconcileStatus(trackingNumber: string) {
+    const result = await this.request(
+      `/shipments/${encodeURIComponent(trackingNumber)}/status`,
+      { carrier: this.carrierName, trackingNumber }
+    );
+    if (!result.status) {
+      throw new Error("Carrier status response is missing status");
+    }
+    return {
+      status: String(result.status),
+      location: result.location ? String(result.location) : undefined,
+      description: result.description ? String(result.description) : undefined,
     };
   }
 }
 
-export function getCarrierProvider() {
-  return new GlobalLinkCarrierProvider();
+export async function retryCarrierOperation<T>(
+  operation: () => Promise<T>,
+  attempts = 3,
+  baseDelayMs = 100
+): Promise<T> {
+  let lastError: unknown;
+
+  for (let attempt = 1; attempt <= attempts; attempt++) {
+    try {
+      return await operation();
+    } catch (error) {
+      lastError = error;
+      if (attempt === attempts) break;
+
+      await new Promise((resolve) =>
+        setTimeout(resolve, baseDelayMs * 2 ** (attempt - 1))
+      );
+    }
+  }
+
+  throw lastError;
+}
+
+export function getCarrierProvider(carrier = "global-link") {
+  return new LiveCarrierProvider(carrier.trim().toLowerCase() || "global-link");
 }
 
 export function verifyCarrierWebhook(

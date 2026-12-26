@@ -13,12 +13,27 @@ type Report = {
 
 export default function AdminReportsPage() {
   const [report, setReport] = useState<Report | null>(null);
+  const [error, setError] = useState("");
 
   useEffect(() => {
     fetch("/api/admin/reports")
-      .then((response) => response.json())
-      .then((data) => setReport(data.reports || null));
+      .then(async (response) => {
+        const data = await response.json();
+        if (!response.ok) throw new Error(data.error || "Failed to load report");
+        setReport(data.reports || null);
+      })
+      .catch((loadError) =>
+        setError(
+          loadError instanceof Error
+            ? loadError.message
+            : "Failed to load report"
+        )
+      );
   }, []);
+
+  const downloadCsv = () => {
+    window.location.href = "/api/admin/reports?format=csv";
+  };
 
   return (
     <main className="min-h-screen bg-gray-50 p-6">
@@ -27,6 +42,18 @@ export default function AdminReportsPage() {
           Back to admin dashboard
         </Link>
         <h1 className="text-3xl font-bold gradient-text">Reports</h1>
+        <button
+          type="button"
+          onClick={downloadCsv}
+          className="px-5 py-3 bg-primary-600 text-white rounded-lg font-semibold"
+        >
+          Export CSV
+        </button>
+        {error && (
+          <p className="p-4 bg-red-50 border border-red-200 text-red-700 rounded-lg">
+            {error}
+          </p>
+        )}
         {report && (
           <div className="grid sm:grid-cols-3 gap-4">
             <div className="glass-effect p-6 rounded-2xl">

@@ -20,6 +20,8 @@ type TrackedShipment = {
   status: ShipmentStatus;
   estimatedDelivery: string | null;
   actualDelivery: string | null;
+  deliveryProof: string | null;
+  deliveryException: string | null;
   trackingHistory: TrackingEvent[];
 };
 
@@ -29,6 +31,14 @@ const statusLabels: Record<ShipmentStatus, string> = {
   delivered: "Delivered",
   cancelled: "Cancelled",
 };
+
+function formatDate(value: string | null) {
+  if (!value) {
+    return "Not available";
+  }
+
+  return new Date(value).toLocaleDateString();
+}
 
 export default function TrackPage() {
   const [trackingNumber, setTrackingNumber] = useState("");
@@ -140,12 +150,62 @@ export default function TrackPage() {
                     {shipment.destination}
                   </p>
                 </div>
+                <div className="p-4 bg-gray-50 rounded-lg">
+                  <p className="text-sm text-gray-500">Current location</p>
+                  <p className="font-semibold text-gray-800">
+                    {shipment.trackingHistory[0]?.location || "Not available"}
+                  </p>
+                </div>
+                <div className="p-4 bg-gray-50 rounded-lg">
+                  <p className="text-sm text-gray-500">
+                    {shipment.status === "delivered"
+                      ? "Actual delivery"
+                      : "Estimated delivery"}
+                  </p>
+                  <p className="font-semibold text-gray-800">
+                    {formatDate(
+                      shipment.status === "delivered"
+                        ? shipment.actualDelivery
+                        : shipment.estimatedDelivery
+                    )}
+                  </p>
+                </div>
               </div>
+
+              {shipment.deliveryException && (
+                <div className="mb-8 p-4 bg-amber-50 border border-amber-200 rounded-lg">
+                  <p className="text-sm font-semibold text-amber-800">
+                    Delivery exception
+                  </p>
+                  <p className="text-amber-900">{shipment.deliveryException}</p>
+                </div>
+              )}
+
+              {shipment.deliveryProof && (
+                <div className="mb-8 p-4 bg-green-50 border border-green-200 rounded-lg">
+                  <p className="text-sm font-semibold text-green-800">
+                    Delivery proof
+                  </p>
+                  <a
+                    href={shipment.deliveryProof}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="text-green-700 underline"
+                  >
+                    View delivery proof
+                  </a>
+                </div>
+              )}
 
               <h3 className="text-xl font-bold text-gray-900 mb-5">
                 Tracking history
               </h3>
               <div className="space-y-0">
+                {shipment.trackingHistory.length === 0 && (
+                  <p className="text-gray-600">
+                    No tracking events are available yet.
+                  </p>
+                )}
                 {shipment.trackingHistory.map((event, index) => (
                   <div key={event.id} className="flex gap-4">
                     <div className="flex flex-col items-center">

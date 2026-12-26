@@ -20,6 +20,9 @@ export const shipmentCreateSchema = z.object({
   service: z.string().trim().min(1).max(100).default("standard"),
   declaredValue: z.number().nonnegative().finite().default(0),
   customsRequired: z.boolean().default(false),
+  quantity: z.number().int().positive().default(1),
+  insuranceSelected: z.boolean().default(false),
+  customsDocuments: z.array(z.string().trim().min(1).max(255)).default([]),
 });
 
 export const addressSchema = z.object({
@@ -36,6 +39,24 @@ export const addressSchema = z.object({
   country: z.string().trim().min(2).max(100),
 });
 
+export function validateAddress(
+  address: z.infer<typeof addressSchema>
+) {
+  const issues: string[] = [];
+
+  if (!/[A-Za-z0-9]/.test(address.line1)) {
+    issues.push("Street address must contain alphanumeric characters");
+  }
+  if (!/[A-Za-z0-9]/.test(address.postalCode)) {
+    issues.push("Postal code must contain alphanumeric characters");
+  }
+  if (address.country.trim().length < 2) {
+    issues.push("Country is required");
+  }
+
+  return { valid: issues.length === 0, issues };
+}
+
 export const quoteSchema = z.object({
   origin: z.string().trim().min(1).max(255),
   destination: z.string().trim().min(1).max(255),
@@ -43,6 +64,7 @@ export const quoteSchema = z.object({
   dimensions: z.string().trim().min(1).max(255),
   service: z.enum(["standard", "express"]),
   declaredValue: z.number().nonnegative().finite().default(0),
+  insuranceSelected: z.boolean().default(false),
 });
 
 export function calculateShippingQuote(
@@ -53,7 +75,7 @@ export function calculateShippingQuote(
       ? 1
       : 1.35;
   const serviceMultiplier = input.service === "express" ? 1.65 : 1;
-  const insurance = input.declaredValue * 0.01;
+  const insurance = input.insuranceSelected ? input.declaredValue * 0.01 : 0;
   const base = 12 + input.weight * 2.25;
   const subtotal = base * distanceMultiplier * serviceMultiplier;
 

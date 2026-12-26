@@ -341,8 +341,14 @@ export default function Home() {
 
       {/* Footer */}
       <footer className="glass-effect py-6 sm:py-8 px-4 sm:px-6 lg:px-8 mt-12 sm:mt-20">
-        <div className="max-w-7xl mx-auto text-center text-gray-600">
+        <div className="max-w-7xl mx-auto text-center text-gray-600 space-y-3">
           <p className="text-sm sm:text-base">&copy; 2026 Global Link Enterprise. All rights reserved.</p>
+          <nav aria-label="Legal and support" className="flex flex-wrap justify-center gap-4 text-sm">
+            <Link href="/terms" className="hover:text-primary-600">Shipping Terms</Link>
+            <Link href="/privacy" className="hover:text-primary-600">Privacy Policy</Link>
+            <Link href="/refund" className="hover:text-primary-600">Refund Policy</Link>
+            <Link href="/support" className="hover:text-primary-600">Support</Link>
+          </nav>
         </div>
       </footer>
     </div>

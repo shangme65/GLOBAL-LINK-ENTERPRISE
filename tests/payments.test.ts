@@ -41,6 +41,20 @@ describe("payment calculation", () => {
 
         assert.equal(result.decision, "block");
       });
+
+      it("flags high payment velocity", () => {
+        const result = assessFraudRisk({
+          amountCents: 5000,
+          declaredValue: 100,
+          origin: "Los Angeles",
+          destination: "New York",
+          accountAgeDays: 30,
+          recentPaymentsCount: 5,
+        });
+
+        assert.equal(result.reasons.includes("High payment velocity"), true);
+        assert.equal(result.score >= 30, true);
+      });
     });
 
     assert.equal(Number.isInteger(amount), true);

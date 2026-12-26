@@ -4,6 +4,10 @@ import { prisma } from "@/lib/prisma";
 
 export const dynamic = "force-dynamic";
 
+const noStoreHeaders = {
+  "Cache-Control": "no-store, max-age=0",
+};
+
 export async function GET() {
   const environment = validateEnvironment(
     process.env,
@@ -15,8 +19,9 @@ export async function GET() {
       {
         status: "degraded",
         environment,
+        timestamp: new Date().toISOString(),
       },
-      { status: 503 }
+      { status: 503, headers: noStoreHeaders }
     );
   }
 
@@ -26,15 +31,17 @@ export async function GET() {
     return NextResponse.json({
       status: "ready",
       database: "connected",
-    });
+      timestamp: new Date().toISOString(),
+    }, { headers: noStoreHeaders });
   } catch (error) {
     console.error("Health check database failure:", error);
     return NextResponse.json(
       {
         status: "degraded",
         database: "unavailable",
+        timestamp: new Date().toISOString(),
       },
-      { status: 503 }
+      { status: 503, headers: noStoreHeaders }
     );
   }
 }

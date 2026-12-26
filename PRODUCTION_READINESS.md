@@ -9,6 +9,13 @@ Configure these values in the production environment:
 - `NEXTAUTH_SECRET`
 - `NEXT_PUBLIC_APP_URL`
 - `CARRIER_WEBHOOK_SECRET`
+- `CARRIER_API_BASE_URL`
+- `CARRIER_API_TOKEN`
+- Carrier API must expose `POST /quotes` and `GET /services`
+- `ADDRESS_VALIDATION_API_BASE_URL`
+- `ADDRESS_VALIDATION_API_TOKEN`
+- `CUSTOMS_TAX_API_BASE_URL`
+- `CUSTOMS_TAX_API_TOKEN`
 - `STRIPE_SECRET_KEY`
 - `STRIPE_WEBHOOK_SECRET`
 - `TWILIO_ACCOUNT_SID`
@@ -18,8 +25,8 @@ Configure these values in the production environment:
 - `VAPID_PRIVATE_KEY`
 - `VAPID_SUBJECT`
 - `NEXT_PUBLIC_VAPID_PUBLIC_KEY`
-- `EMAIL_USER`
-- `EMAIL_PASSWORD`
+- `RESEND_API_KEY`
+- `RESEND_FROM_EMAIL`
 - `ORIGIN_ADMIN_EMAIL`
 - `ORIGIN_ADMIN_PASSWORD`
 
@@ -32,9 +39,15 @@ npm run check:env
 npm run lint
 npm test
 npm run build
+npm run preflight
 ```
 
 `npm run check:env` validates production credentials and fails on missing or malformed values.
+
+`npm run preflight` validates production environment shape and database
+connectivity. Set `PREFLIGHT_STRIPE_CHECK=true` only when an intentional,
+read-only Stripe API connectivity check is approved; it performs no checkout or
+payment mutation.
 
 ## Deployment
 
@@ -74,3 +87,6 @@ The smoke test verifies:
 - [ ] Database backup and restore procedures are verified
 - [ ] Mobile/PWA installation is tested
 - [ ] A complete customer shipment flow passes
+
+Use [LAUNCH_RUNBOOK.md](LAUNCH_RUNBOOK.md) for go/no-go gates, monitoring,
+backup/restore, live provider tests, and the end-to-end customer launch flow.

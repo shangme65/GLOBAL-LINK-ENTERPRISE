@@ -435,6 +435,22 @@ export default function AdminDashboardPage() {
               </Link>
               )}
               {(staffRole === "ADMIN" || staffRole === "OPERATIONS") && (
+              <Link href="/admin/webhooks">
+                <button className="w-full px-4 py-3 bg-white border border-gray-300 rounded-lg text-left hover:bg-gray-50 transition-colors flex items-center gap-3">
+                  <FaChartLine className="text-primary-600" />
+                  <span className="font-medium">Webhook Deliveries</span>
+                </button>
+              </Link>
+              )}
+              {(staffRole === "ADMIN" || staffRole === "OPERATIONS") && (
+              <Link href="/admin/reconciliation">
+                <button className="w-full px-4 py-3 bg-white border border-gray-300 rounded-lg text-left hover:bg-gray-50 transition-colors flex items-center gap-3">
+                  <FaChartLine className="text-primary-600" />
+                  <span className="font-medium">Reconciliation</span>
+                </button>
+              </Link>
+              )}
+              {(staffRole === "ADMIN" || staffRole === "OPERATIONS") && (
               <Link href="/admin/pricing">
                 <button className="w-full px-4 py-3 bg-white border border-gray-300 rounded-lg text-left hover:bg-gray-50 transition-colors flex items-center gap-3">
                   <FaBoxes className="text-primary-600" />

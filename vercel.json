@@ -2,5 +2,15 @@
   "framework": "nextjs",
   "buildCommand": "npm run build",
   "installCommand": "npm install",
-  "regions": ["iad1"]
+  "regions": ["iad1"],
+  "crons": [
+    {
+      "path": "/api/cron/reconciliation",
+      "schedule": "0 * * * *"
+    },
+    {
+      "path": "/api/cron/tracking-notifications",
+      "schedule": "*/15 * * * *"
+    }
+  ]
 }

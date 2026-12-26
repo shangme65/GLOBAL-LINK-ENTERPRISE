@@ -13,6 +13,7 @@ export default function ApiDocsPage() {
           <h2 className="text-xl font-bold">List shipments</h2>
           <code>GET /api/v1/shipments</code>
           <p>Authorization: Bearer gle_...</p>
+          <p>Optional query parameters: limit (1-100, default 50) and cursor.</p>
         </section>
         <section className="glass-effect p-6 rounded-2xl">
           <h2 className="text-xl font-bold">Track a shipment</h2>

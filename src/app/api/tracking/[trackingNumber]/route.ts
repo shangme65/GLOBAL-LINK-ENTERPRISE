@@ -1,5 +1,9 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
+import {
+  getApiRequestId,
+  reportApiError,
+} from "@/lib/api-observability";
 
 export const dynamic = "force-dynamic";
 
@@ -8,14 +12,15 @@ type RouteContext = {
 };
 
 export async function GET(
-  _request: Request,
+  request: Request,
   context: RouteContext
 ) {
+  const requestId = getApiRequestId(request);
   const trackingNumber = context.params.trackingNumber.trim().toUpperCase();
 
   if (!trackingNumber) {
     return NextResponse.json(
-      { error: "Tracking number is required" },
+      { error: "Tracking number is required", requestId },
       { status: 400 }
     );
   }
@@ -30,6 +35,8 @@ export async function GET(
         status: true,
         estimatedDelivery: true,
         actualDelivery: true,
+        deliveryProof: true,
+        deliveryException: true,
         trackingHistory: {
           orderBy: { timestamp: "desc" },
           select: {
@@ -45,16 +52,23 @@ export async function GET(
 
     if (!shipment) {
       return NextResponse.json(
-        { error: "Shipment not found" },
+        { error: "Shipment not found", requestId },
         { status: 404 }
       );
     }
 
     return NextResponse.json({ shipment });
   } catch (error) {
-    console.error("Failed to fetch public tracking:", error);
+    reportApiError(
+      {
+        requestId,
+        route: "/api/tracking/[trackingNumber]",
+        operation: "GET",
+      },
+      error
+    );
     return NextResponse.json(
-      { error: "Failed to fetch tracking information" },
+      { error: "Failed to fetch tracking information", requestId },
       { status: 500 }
     );
   }

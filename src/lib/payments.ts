@@ -27,6 +27,7 @@ export function calculatePaymentAmount(input: {
   dimensions: string;
   service: string;
   declaredValue: number;
+  insuranceSelected?: boolean;
 }) {
   const quoteInput = quoteSchema.parse({
     origin: input.origin,
@@ -35,6 +36,7 @@ export function calculatePaymentAmount(input: {
     dimensions: input.dimensions,
     service: input.service === "express" ? "express" : "standard",
     declaredValue: input.declaredValue,
+    insuranceSelected: input.insuranceSelected,
   });
 
   return Math.round(calculateShippingQuote(quoteInput).total * 100);
