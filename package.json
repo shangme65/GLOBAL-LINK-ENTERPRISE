@@ -22,6 +22,8 @@
     "bcryptjs": "^2.4.3",
     "clsx": "^2.1.1",
     "date-fns": "^3.6.0",
+    "eslint": "^8.57.1",
+    "eslint-config-next": "^14.2.35",
     "framer-motion": "^11.2.6",
     "next": "^14.2.3",
     "next-auth": "^4.24.7",
@@ -39,8 +41,6 @@
   "devDependencies": {
     "@types/bcryptjs": "^2.4.6",
     "@types/web-push": "^3.6.4",
-    "eslint": "^8.57.0",
-    "eslint-config-next": "^14.2.3",
     "prisma": "^5.14.0",
     "tsx": "^4.23.16"
   }
