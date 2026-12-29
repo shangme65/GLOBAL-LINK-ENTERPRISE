@@ -1,12 +1,14 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
-import { addressSchema } from "@/lib/shipments";
+import { addressSchema, validateAddress } from "@/lib/shipments";
 import { validateAddressLive } from "@/lib/address-validation";
 
 export async function POST(request: Request) {
   try {
     const address = addressSchema.parse(await request.json());
-    const result = await validateAddressLive(address);
+    const result = process.env.ADDRESS_VALIDATION_API_BASE_URL?.trim()
+      ? await validateAddressLive(address)
+      : validateAddress(address); // Format checks only until a service is set
 
     return NextResponse.json({
       address,

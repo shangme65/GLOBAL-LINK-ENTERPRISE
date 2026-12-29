@@ -9,10 +9,8 @@ const coreEnvironmentSchema = z.object({
 
 const productionEnvironmentSchema = coreEnvironmentSchema.extend({
   CARRIER_WEBHOOK_SECRET: z.string().min(32),
-  CARRIER_API_BASE_URL: z.string().url(),
-  CARRIER_API_TOKEN: z.string().min(8),
-  ADDRESS_VALIDATION_API_BASE_URL: z.string().url(),
-  ADDRESS_VALIDATION_API_TOKEN: z.string().min(8),
+  ADDRESS_VALIDATION_API_BASE_URL: z.string().url().optional(),
+  ADDRESS_VALIDATION_API_TOKEN: z.string().min(8).optional(),
   CUSTOMS_TAX_API_BASE_URL: z.string().url(),
   CUSTOMS_TAX_API_TOKEN: z.string().min(8),
   SUPPORT_API_BASE_URL: z.string().url(),
@@ -21,8 +19,9 @@ const productionEnvironmentSchema = coreEnvironmentSchema.extend({
   ANALYTICS_API_TOKEN: z.string().min(8),
   CRON_SECRET: z.string().min(32),
   ALERT_WEBHOOK_URL: z.string().url().optional(),
-  STRIPE_SECRET_KEY: z.string().startsWith("sk_"),
-  STRIPE_WEBHOOK_SECRET: z.string().startsWith("whsec_"),
+  NOWPAYMENTS_API_KEY: z.string().min(8),
+  NOWPAYMENTS_IPN_SECRET: z.string().min(8),
+  NOWPAYMENTS_SANDBOX: z.enum(["true", "false"]).optional(),
   TWILIO_ACCOUNT_SID: z.string().startsWith("AC"),
   TWILIO_AUTH_TOKEN: z.string().min(20),
   TWILIO_FROM_NUMBER: z.string().min(5),
@@ -86,7 +85,11 @@ export function validateCoreEnvironment(
 export function validateProductionEnvironment(
   env: Record<string, string | undefined>
 ) {
-  return getStatus(productionEnvironmentSchema.safeParse(env));
+  // A blank line in an env file means the value is missing, not invalid.
+  const provided = Object.fromEntries(
+    Object.entries(env).filter(([, value]) => value?.trim())
+  );
+  return getStatus(productionEnvironmentSchema.safeParse(provided));
 }
 
 export function validateEnvironment(

@@ -9,15 +9,13 @@ Configure these values in the production environment:
 - `NEXTAUTH_SECRET`
 - `NEXT_PUBLIC_APP_URL`
 - `CARRIER_WEBHOOK_SECRET`
-- `CARRIER_API_BASE_URL`
-- `CARRIER_API_TOKEN`
-- Carrier API must expose `POST /quotes` and `GET /services`
-- `ADDRESS_VALIDATION_API_BASE_URL`
-- `ADDRESS_VALIDATION_API_TOKEN`
+- `ADDRESS_VALIDATION_API_BASE_URL` (optional; basic checks are used without it)
+- `ADDRESS_VALIDATION_API_TOKEN` (optional)
 - `CUSTOMS_TAX_API_BASE_URL`
 - `CUSTOMS_TAX_API_TOKEN`
-- `STRIPE_SECRET_KEY`
-- `STRIPE_WEBHOOK_SECRET`
+- `NOWPAYMENTS_API_KEY`
+- `NOWPAYMENTS_IPN_SECRET`
+- `NOWPAYMENTS_SANDBOX` (`true` only when testing with sandbox keys)
 - `TWILIO_ACCOUNT_SID`
 - `TWILIO_AUTH_TOKEN`
 - `TWILIO_FROM_NUMBER`
@@ -45,9 +43,7 @@ npm run preflight
 `npm run check:env` validates production credentials and fails on missing or malformed values.
 
 `npm run preflight` validates production environment shape and database
-connectivity. Set `PREFLIGHT_STRIPE_CHECK=true` only when an intentional,
-read-only Stripe API connectivity check is approved; it performs no checkout or
-payment mutation.
+connectivity.
 
 ## Deployment
 
@@ -82,7 +78,7 @@ The smoke test verifies:
 
 - [ ] Production environment validation passes
 - [ ] Database is reachable from the deployed environment
-- [ ] Stripe checkout and webhook processing are tested
+- [ ] NOWPayments checkout and webhook processing are tested
 - [ ] Carrier webhook signatures are tested
 - [ ] Label, cancellation, and pickup flows are tested
 - [ ] Payment receipts and refunds are tested

@@ -1,29 +1,31 @@
-import { getServerSession } from "next-auth/next";
 import { NextResponse } from "next/server";
-import { authOptions } from "@/lib/auth";
-import { getStripe } from "@/lib/payments";
+import { z } from "zod";
+import { recordAudit, requireStaffRole } from "@/lib/admin";
 import { prisma } from "@/lib/prisma";
-import { recordAudit } from "@/lib/admin";
 
-type RouteContext = {
-  params: { id: string };
-};
+const refundSchema = z.object({
+  transactionId: z.string().trim().min(6).max(200),
+});
 
+// Crypto cannot be pulled back, so the owner sends the refund from their
+// wallet and records the transaction here.
 export async function POST(
-  _request: Request,
-  context: RouteContext
+  request: Request,
+  context: { params: { id: string } }
 ) {
-  const session = await getServerSession(authOptions);
-
-  if (!session?.user.id || session.user.role !== "ADMIN") {
-    return NextResponse.json({ error: "Admin access required" }, { status: 403 });
+  const authorization = await requireStaffRole(["ADMIN"]);
+  if (authorization.status !== 200) {
+    return NextResponse.json(
+      { error: "Admin access required" },
+      { status: authorization.status }
+    );
   }
 
   try {
+    const { transactionId } = refundSchema.parse(await request.json());
     const payment = await prisma.payment.findUnique({
       where: { id: context.params.id },
     });
-
     if (!payment || payment.status !== "paid") {
       return NextResponse.json(
         { error: "Paid payment not found" },
@@ -31,52 +33,42 @@ export async function POST(
       );
     }
 
-    if (
-      payment.refundStatus === "succeeded" &&
-      payment.refundAmount >= payment.amount
-    ) {
-      return NextResponse.json(
-        { error: "Payment has already been fully refunded" },
-        { status: 409 }
-      );
-    }
-
-    if (!payment.providerPaymentId) {
-      return NextResponse.json(
-        { error: "Payment provider reference missing" },
-        { status: 409 }
-      );
-    }
-
-    const refund = await getStripe().refunds.create(
-      { payment_intent: payment.providerPaymentId },
-      { idempotencyKey: `full-refund-${payment.id}` }
-    );
-
-    await prisma.payment.update({
-      where: { id: payment.id },
-      data: {
-        refundAmount: payment.amount,
-        refundStatus: refund.status,
-      },
+    const updated = await prisma.payment.updateMany({
+      where: { id: payment.id, status: "paid", refundStatus: null },
+      data: { refundAmount: payment.amount, refundStatus: "succeeded" },
     });
+    if (updated.count === 0) {
+      return NextResponse.json(
+        { error: "A refund is already recorded for this payment" },
+        { status: 409 }
+      );
+    }
 
     await recordAudit({
-      actorId: session.user.id,
+      actorId: authorization.session.user.id,
       action: "payment.refunded",
       entityType: "payment",
       entityId: payment.id,
       changes: {
-        before: { refundStatus: payment.refundStatus },
-        after: { refundStatus: refund.status, refundAmount: payment.amount },
+        before: { refundStatus: null },
+        after: {
+          refundStatus: "succeeded",
+          refundAmount: payment.amount,
+          transactionId,
+        },
       },
     });
-
-    return NextResponse.json({ refund });
+    return NextResponse.json({ refund: { status: "succeeded" } });
   } catch (error) {
-    console.error("Failed to refund payment:", error);
+    if (error instanceof z.ZodError || error instanceof SyntaxError) {
+      return NextResponse.json(
+        { error: "Enter the transaction ID of the refund you sent" },
+        { status: 400 }
+      );
+    }
+    console.error("Failed to record refund:", error);
     return NextResponse.json(
-      { error: "Failed to refund payment" },
+      { error: "Failed to record refund" },
       { status: 500 }
     );
   }

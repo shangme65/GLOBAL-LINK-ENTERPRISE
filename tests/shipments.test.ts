@@ -18,71 +18,38 @@ describe("shipment status transitions", () => {
   });
 
   describe("shipping quotes", () => {
-    it("calculates a standard quote", () => {
-      const input = quoteSchema.parse({
-        origin: "Los Angeles, USA",
-        destination: "New York, USA",
-        weight: 10,
-        dimensions: "30x20x15 cm",
-        service: "standard",
-        declaredValue: 100,
-      });
-
-      const quote = calculateShippingQuote(input);
-
-      assert.equal(quote.total > 0, true);
-      assert.equal(quote.estimatedDays, 5);
-    });
-
-    it("charges more for express delivery", () => {
-      const standard = calculateShippingQuote(
+    const quoteFor = (input: Record<string, unknown> = {}) =>
+      calculateShippingQuote(
         quoteSchema.parse({
           origin: "Los Angeles, USA",
           destination: "New York, USA",
           weight: 10,
           dimensions: "30x20x15 cm",
           service: "standard",
-        })
-      );
-      const express = calculateShippingQuote(
-        quoteSchema.parse({
-          origin: "Los Angeles, USA",
-          destination: "New York, USA",
-          weight: 10,
-          dimensions: "30x20x15 cm",
-          service: "express",
-        })
+          declaredValue: 100,
+          ...input,
+        }),
+        { baseRate: 12, weightRate: 2.25 }
       );
 
-      assert.equal(express.total > standard.total, true);
-      assert.equal(express.estimatedDays, 2);
+    it("charges exactly the configured base and weight prices", () => {
+      const quote = quoteFor();
+      assert.equal(quote.base, 12);
+      assert.equal(quote.weightCharge, 22.5);
+      assert.equal(quote.total, 34.5);
+      assert.equal(quote.estimatedDays, 5);
+      assert.equal(quoteFor({ service: "express" }).estimatedDays, 2);
     });
 
     it("only adds insurance when selected", () => {
-      const uninsured = calculateShippingQuote(
-        quoteSchema.parse({
-          origin: "Los Angeles, USA",
-          destination: "New York, USA",
-          weight: 10,
-          dimensions: "30x20x15 cm",
-          service: "standard",
-          declaredValue: 100,
-        })
-      );
-      const insured = calculateShippingQuote(
-        quoteSchema.parse({
-          origin: "Los Angeles, USA",
-          destination: "New York, USA",
-          weight: 10,
-          dimensions: "30x20x15 cm",
-          service: "standard",
-          declaredValue: 100,
-          insuranceSelected: true,
-        })
-      );
-
-      assert.equal(uninsured.insurance, 0);
+      assert.equal(quoteFor().insurance, 0);
+      const insured = quoteFor({ insuranceSelected: true });
       assert.equal(insured.insurance, 1);
+      assert.equal(insured.total, 35.5);
+    });
+
+    it("only accepts Global Link as the carrier", () => {
+      assert.throws(() => quoteFor({ carrier: "dhl" }));
     });
   });
 

@@ -20,6 +20,8 @@ export default function AdminPaymentsPage() {
   const { data: session } = useSession();
   const [payments, setPayments] = useState<Payment[]>([]);
   const [error, setError] = useState("");
+  const [refundingId, setRefundingId] = useState("");
+  const [transactionId, setTransactionId] = useState("");
 
   const load = async () => {
     const response = await fetch("/api/payments");
@@ -32,26 +34,27 @@ export default function AdminPaymentsPage() {
     load().catch((loadError) => setError(loadError.message));
   }, []);
 
-  const refund = async (payment: Payment) => {
+  const act = async (payment: Payment, path: string, body: object) => {
     setError("");
-    const response = await fetch(`/api/payments/${payment.id}/refund`, {
-      method: "POST",
-    });
-    const data = await response.json();
-
-    if (!response.ok) {
-      setError(data.error || "Failed to refund payment");
-      return;
+    try {
+      const response = await fetch(`/api/payments/${payment.id}/${path}`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(body),
+      });
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.error);
+      setRefundingId("");
+      await load();
+    } catch (actionError) {
+      setError(
+        (actionError instanceof Error && actionError.message) ||
+          "Failed to update payment"
+      );
     }
-
-    setPayments((current) =>
-      current.map((item) =>
-        item.id === payment.id
-          ? { ...item, refundStatus: data.refund.status }
-          : item
-      )
-    );
   };
+
+  const owner = isOwner(session?.user.role);
 
   return (
     <main className="min-h-screen bg-gray-50 dark:bg-gray-950 p-6">
@@ -76,14 +79,77 @@ export default function AdminPaymentsPage() {
                 </p>
               )}
             </div>
-            {isOwner(session?.user.role) && payment.status === "paid" && !payment.refundStatus && (
-              <button
-                type="button"
-                onClick={() => refund(payment)}
-                className="px-5 py-3 bg-orange-600 text-white rounded-lg font-semibold"
-              >
-                Refund payment
-              </button>
+            {owner && ["underpaid", "review"].includes(payment.status) && (
+              <div className="space-y-2">
+                <p className="text-sm text-gray-600 dark:text-gray-300 max-w-sm">
+                  {payment.status === "underpaid"
+                    ? "The customer sent less than the price."
+                    : "The customer paid an older price."}{" "}
+                  Check the amount in NOWPayments first.
+                </p>
+                <div className="flex gap-3">
+                  <button
+                    type="button"
+                    onClick={() => act(payment, "resolve", { action: "accept" })}
+                    className="px-5 py-3 bg-primary-600 text-white rounded-lg font-semibold"
+                  >
+                    Accept as paid
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => act(payment, "resolve", { action: "reopen" })}
+                    className="px-5 py-3 border border-gray-300 dark:border-gray-700 text-gray-700 dark:text-gray-200 rounded-lg font-semibold"
+                  >
+                    Ask to pay again
+                  </button>
+                </div>
+              </div>
+            )}
+            {owner && payment.status === "paid" && !payment.refundStatus && (
+              refundingId === payment.id ? (
+                <form
+                  onSubmit={(event) => {
+                    event.preventDefault();
+                    act(payment, "refund", { transactionId });
+                  }}
+                  className="space-y-2 max-w-sm"
+                >
+                  <label className="block text-sm text-gray-600 dark:text-gray-300">
+                    Send the refund from your wallet first, then enter its
+                    transaction ID.
+                    <input
+                      required
+                      minLength={6}
+                      value={transactionId}
+                      onChange={(event) => setTransactionId(event.target.value)}
+                      className="mt-1 w-full px-4 py-3 border border-gray-300 dark:border-gray-700 rounded-lg"
+                    />
+                  </label>
+                  <div className="flex gap-3">
+                    <button type="submit" className="px-5 py-3 bg-primary-600 text-white rounded-lg font-semibold">
+                      Record refund
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setRefundingId("")}
+                      className="px-5 py-3 border border-gray-300 dark:border-gray-700 text-gray-700 dark:text-gray-200 rounded-lg font-semibold"
+                    >
+                      Cancel
+                    </button>
+                  </div>
+                </form>
+              ) : (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setRefundingId(payment.id);
+                    setTransactionId("");
+                  }}
+                  className="px-5 py-3 bg-orange-600 text-white rounded-lg font-semibold"
+                >
+                  Refund payment
+                </button>
+              )
             )}
           </div>
         ))}

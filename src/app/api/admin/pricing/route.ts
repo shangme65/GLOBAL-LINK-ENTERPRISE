@@ -2,13 +2,12 @@ import { NextResponse } from "next/server";
 import { z } from "zod";
 import { requireStaffRole, recordAudit } from "@/lib/admin";
 import { prisma } from "@/lib/prisma";
+import { OWN_CARRIER } from "@/lib/shipments";
 import { MANAGER_ROLES, STAFF_ROLES } from "@/lib/roles";
 
 const ruleSchema = z.object({
-  id: z.string().cuid().optional(),
   name: z.string().trim().min(1).max(100),
-  carrier: z.string().trim().min(1).max(100),
-  service: z.string().trim().min(1).max(100),
+  service: z.enum(["standard", "express"]),
   baseRate: z.number().nonnegative(),
   weightRate: z.number().nonnegative(),
   active: z.boolean().default(true),
@@ -43,22 +42,26 @@ export async function POST(request: Request) {
 
   try {
     const body = ruleSchema.parse(await request.json());
-    const rule = body.id
-      ? await prisma.pricingRule.update({
-          where: { id: body.id },
-          data: body,
-        })
-      : await prisma.pricingRule.create({ data: body });
+    const key = { carrier: OWN_CARRIER, service: body.service };
+    const existing = await prisma.pricingRule.findUnique({
+      where: { carrier_service: key },
+      select: { id: true },
+    });
+    const rule = await prisma.pricingRule.upsert({
+      where: { carrier_service: key },
+      create: { ...body, carrier: OWN_CARRIER },
+      update: body,
+    });
 
     await recordAudit({
       actorId: authorization.session!.user.id,
-      action: body.id ? "pricing.updated" : "pricing.created",
+      action: existing ? "pricing.updated" : "pricing.created",
       entityType: "pricingRule",
       entityId: rule.id,
       changes: body,
     });
 
-    return NextResponse.json({ rule }, { status: body.id ? 200 : 201 });
+    return NextResponse.json({ rule }, { status: existing ? 200 : 201 });
   } catch (error) {
     if (error instanceof z.ZodError) {
       return NextResponse.json(

@@ -4,12 +4,16 @@ import { z } from "zod";
 import { authOptions } from "@/lib/auth";
 import {
   checkoutSchema,
-  getStripe,
+  createInvoice,
+  PAYABLE_STATUSES,
+  PAYMENT_PROVIDER,
+  PaymentConfigurationError,
 } from "@/lib/payments";
 import { prisma } from "@/lib/prisma";
 import { isManager } from "@/lib/roles";
 import { assessFraudRisk } from "@/lib/fraud";
-import { getLiveQuote } from "@/lib/live-quote";
+import { getQuote, PricingUnavailableError } from "@/lib/quotes";
+import { quoteSchema } from "@/lib/shipments";
 
 export async function POST(request: Request) {
   const session = await getServerSession(authOptions);
@@ -38,18 +42,30 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: "Forbidden" }, { status: 403 });
     }
 
-    const existing = await prisma.payment.findUnique({
-      where: { shipmentId: shipment.id },
-    });
-
-    if (existing?.status === "paid") {
+    if (shipment.status === "cancelled") {
       return NextResponse.json(
-        { error: "Shipment has already been paid" },
+        { error: "This shipment has been cancelled" },
         { status: 409 }
       );
     }
 
-    const quote = await getLiveQuote({
+    const existing = await prisma.payment.findUnique({
+      where: { shipmentId: shipment.id },
+    });
+
+    if (existing && !PAYABLE_STATUSES.includes(existing.status)) {
+      return NextResponse.json(
+        {
+          error:
+            existing.status === "paid"
+              ? "Shipment has already been paid"
+              : "A payment for this shipment is already being handled",
+        },
+        { status: 409 }
+      );
+    }
+
+    const quote = await getQuote(quoteSchema.parse({
       origin: shipment.origin,
       destination: shipment.destination,
       weight: shipment.weight,
@@ -57,7 +73,7 @@ export async function POST(request: Request) {
       service: shipment.service,
       declaredValue: shipment.declaredValue,
       insuranceSelected: shipment.insuranceSelected,
-    });
+    }));
     const amount = Math.round(quote.total * 100);
     const user = await prisma.user.findUnique({
       where: { id: shipment.userId },
@@ -90,59 +106,45 @@ export async function POST(request: Request) {
         { status: 422 }
       );
     }
-    const appUrl = process.env.NEXT_PUBLIC_APP_URL || "http://localhost:3000";
-    const stripe = getStripe();
-    const checkoutSession = await stripe.checkout.sessions.create({
-      mode: "payment",
-      customer_email: session.user.email || undefined,
-      line_items: [
-        {
-          quantity: 1,
-          price_data: {
-            currency: "usd",
-            unit_amount: amount,
-            product_data: {
-              name: `Shipping ${shipment.trackingNumber}`,
-              description: `${shipment.service} shipment from ${shipment.origin} to ${shipment.destination}`,
-            },
-          },
-        },
-      ],
-      metadata: {
-        shipmentId: shipment.id,
-        userId: shipment.userId,
-      },
-      success_url: `${appUrl}/dashboard/shipments/${shipment.id}?payment=success`,
-      cancel_url: `${appUrl}/dashboard/shipments/${shipment.id}?payment=cancelled`,
+    const appUrl = (
+      process.env.NEXT_PUBLIC_APP_URL || "http://localhost:3000"
+    ).replace(/\/$/, "");
+    const invoice = await createInvoice({
+      shipmentId: shipment.id,
+      description: `Shipping ${shipment.trackingNumber}`,
+      amountCents: amount,
+      appUrl,
     });
 
-    const payment = await prisma.payment.upsert({
-      where: { shipmentId: shipment.id },
-      create: {
-        shipmentId: shipment.id,
-        userId: shipment.userId,
-        checkoutSessionId: checkoutSession.id,
-        amount,
-        status: "pending",
-      },
-      update: {
-        checkoutSessionId: checkoutSession.id,
-        amount,
-        status: "pending",
-      },
-    });
+    const data = {
+      provider: PAYMENT_PROVIDER,
+      checkoutSessionId: invoice.id,
+      providerPaymentId: null,
+      amount,
+      status: "pending",
+    };
+    if (existing) {
+      const updated = await prisma.payment.updateMany({
+        where: { id: existing.id, status: { in: PAYABLE_STATUSES } },
+        data,
+      });
+      if (updated.count === 0) {
+        return NextResponse.json(
+          { error: "A payment for this shipment is already being handled" },
+          { status: 409 }
+        );
+      }
+    } else {
+      const payment = await prisma.payment.create({
+        data: { ...data, shipmentId: shipment.id, userId: shipment.userId },
+      });
+      await prisma.payment.update({
+        where: { id: payment.id },
+        data: { receiptUrl: `${appUrl}/api/payments/${payment.id}/receipt` },
+      });
+    }
 
-    await prisma.payment.update({
-      where: { id: payment.id },
-      data: {
-        receiptUrl: `${appUrl}/api/payments/${payment.id}/receipt`,
-      },
-    });
-
-    return NextResponse.json({
-      checkoutUrl: checkoutSession.url,
-      paymentId: checkoutSession.id,
-    });
+    return NextResponse.json({ checkoutUrl: invoice.invoice_url });
   } catch (error) {
     if (error instanceof z.ZodError) {
       return NextResponse.json(
@@ -154,7 +156,17 @@ export async function POST(request: Request) {
       );
     }
 
+    if (error instanceof PricingUnavailableError) {
+      return NextResponse.json({ error: error.message }, { status: 503 });
+    }
+
     console.error("Failed to create payment checkout:", error);
+    if (error instanceof PaymentConfigurationError) {
+      return NextResponse.json(
+        { error: "Payments are not available yet. Please contact us." },
+        { status: 503 }
+      );
+    }
     return NextResponse.json(
       { error: "Failed to create payment checkout" },
       { status: 500 }

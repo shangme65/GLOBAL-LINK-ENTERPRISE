@@ -18,11 +18,10 @@ type Rule = {
 export default function AdminPricingPage() {
   const { data: session } = useSession();
   const [rules, setRules] = useState<Rule[]>([]);
-  const [name, setName] = useState("");
-  const [carrier, setCarrier] = useState("global-link");
+  const [name, setName] = useState("Standard delivery");
   const [service, setService] = useState("standard");
-  const [baseRate, setBaseRate] = useState("12");
-  const [weightRate, setWeightRate] = useState("2.25");
+  const [baseRate, setBaseRate] = useState("");
+  const [weightRate, setWeightRate] = useState("");
   const [error, setError] = useState("");
 
   const load = async () => {
@@ -36,12 +35,16 @@ export default function AdminPricingPage() {
   }, []);
 
   const save = async () => {
+    setError("");
+    if (!name.trim() || !(Number(baseRate) > 0) || weightRate === "") {
+      setError("Enter a name, a base price above 0 and a price per kg");
+      return;
+    }
     const response = await fetch("/api/admin/pricing", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
         name,
-        carrier,
         service,
         baseRate: Number(baseRate),
         weightRate: Number(weightRate),
@@ -53,7 +56,6 @@ export default function AdminPricingPage() {
       setError(data.error || "Failed to save pricing rule");
       return;
     }
-    setName("");
     load();
   };
 
@@ -67,18 +69,43 @@ export default function AdminPricingPage() {
         {error && <p className="p-4 bg-red-50 dark:bg-red-900/40 text-red-700 dark:text-red-300 rounded-lg">{error}</p>}
         {isManager(session?.user.role) && (
         <div className="glass-effect p-6 rounded-2xl grid sm:grid-cols-2 gap-4">
-          <input value={name} onChange={(event) => setName(event.target.value)} placeholder="Rule name" className="px-4 py-3 border border-gray-300 dark:border-gray-700 rounded-lg" />
-          <input value={carrier} onChange={(event) => setCarrier(event.target.value)} placeholder="Carrier" className="px-4 py-3 border border-gray-300 dark:border-gray-700 rounded-lg" />
-          <input value={service} onChange={(event) => setService(event.target.value)} placeholder="Service" className="px-4 py-3 border border-gray-300 dark:border-gray-700 rounded-lg" />
-          <input type="number" value={baseRate} onChange={(event) => setBaseRate(event.target.value)} placeholder="Base rate" className="px-4 py-3 border border-gray-300 dark:border-gray-700 rounded-lg" />
-          <input type="number" value={weightRate} onChange={(event) => setWeightRate(event.target.value)} placeholder="Weight rate" className="px-4 py-3 border border-gray-300 dark:border-gray-700 rounded-lg" />
+          <p className="sm:col-span-2 text-sm text-gray-600 dark:text-gray-300">
+            Customers pay the base price plus the price per kg. Saving a service
+            again replaces its price.
+          </p>
+          <label>
+            Service
+            <select
+              value={service}
+              onChange={(event) => {
+                setService(event.target.value);
+                setName(event.target.value === "express" ? "Express delivery" : "Standard delivery");
+              }}
+              className="w-full mt-1 px-4 py-3 border border-gray-300 dark:border-gray-700 rounded-lg"
+            >
+              <option value="standard">Standard</option>
+              <option value="express">Express</option>
+            </select>
+          </label>
+          <label>
+            Name
+            <input value={name} onChange={(event) => setName(event.target.value)} className="w-full mt-1 px-4 py-3 border border-gray-300 dark:border-gray-700 rounded-lg" />
+          </label>
+          <label>
+            Base price (USD)
+            <input type="number" min="0" step="0.01" value={baseRate} onChange={(event) => setBaseRate(event.target.value)} className="w-full mt-1 px-4 py-3 border border-gray-300 dark:border-gray-700 rounded-lg" />
+          </label>
+          <label>
+            Price per kg (USD)
+            <input type="number" min="0" step="0.01" value={weightRate} onChange={(event) => setWeightRate(event.target.value)} className="w-full mt-1 px-4 py-3 border border-gray-300 dark:border-gray-700 rounded-lg" />
+          </label>
           <button type="button" onClick={save} className="px-5 py-3 bg-primary-600 text-white rounded-lg font-semibold">Save rule</button>
         </div>
         )}
         {rules.map((rule) => (
           <div key={rule.id} className="glass-effect p-5 rounded-2xl">
             <p className="font-bold">{rule.name}</p>
-            <p className="text-sm text-gray-600 dark:text-gray-300">{rule.carrier} · {rule.service} · ${rule.baseRate} + ${rule.weightRate}/kg</p>
+            <p className="text-sm text-gray-600 dark:text-gray-300">{rule.service} · ${rule.baseRate} + ${rule.weightRate}/kg</p>
           </div>
         ))}
       </div>

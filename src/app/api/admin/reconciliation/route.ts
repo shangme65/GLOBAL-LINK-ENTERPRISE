@@ -1,9 +1,8 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
-import Stripe from "stripe";
 import { requireStaffRole, recordAudit } from "@/lib/admin";
 import { getCarrierProvider, LiveCarrierProvider } from "@/lib/carriers";
-import { getPaymentStatus, getStripe } from "@/lib/payments";
+import { reconcilePayments } from "@/lib/payment-updates";
 import { isShipmentStatus } from "@/lib/shipments";
 import { prisma } from "@/lib/prisma";
 import { STAFF_ROLES } from "@/lib/roles";
@@ -22,18 +21,7 @@ export async function GET() {
   }
 
   const [payments, shipments] = await Promise.all([
-    prisma.payment.findMany({
-      where: { checkoutSessionId: { not: null } },
-      select: {
-        id: true,
-        shipmentId: true,
-        checkoutSessionId: true,
-        providerPaymentId: true,
-        status: true,
-        amount: true,
-      },
-      take: 100,
-    }),
+    reconcilePayments(false),
     prisma.shipment.findMany({
       select: {
         id: true,
@@ -45,40 +33,12 @@ export async function GET() {
     }),
   ]);
 
-  const paymentDifferences: Array<Record<string, unknown>> = [];
-  for (const payment of payments) {
-    if (!payment.checkoutSessionId) continue;
-    try {
-      const session = await getStripe().checkout.sessions.retrieve(
-        payment.checkoutSessionId
-      );
-      const providerStatus = getPaymentStatus(session.status);
-      const providerPaymentId =
-        typeof session.payment_intent === "string"
-          ? session.payment_intent
-          : session.payment_intent?.id || null;
-
-      if (
-        payment.status !== providerStatus ||
-        payment.providerPaymentId !== providerPaymentId
-      ) {
-        paymentDifferences.push({
-          paymentId: payment.id,
-          shipmentId: payment.shipmentId,
-          localStatus: payment.status,
-          providerStatus,
-          localProviderPaymentId: payment.providerPaymentId,
-          providerPaymentId,
-        });
-      }
-    } catch (error) {
-      paymentDifferences.push({
-        paymentId: payment.id,
-        shipmentId: payment.shipmentId,
-        error: error instanceof Error ? error.message : "Stripe lookup failed",
-      });
-    }
-  }
+  const paymentDifferences = payments.map(({ payment, change, error }) => ({
+    paymentId: payment.id,
+    shipmentId: payment.shipmentId,
+    localStatus: payment.status,
+    ...(error ? { error } : { providerStatus: change?.status }),
+  }));
 
   const carrierDifferences: Array<Record<string, unknown>> = [];
   for (const shipment of shipments) {
@@ -136,45 +96,23 @@ export async function POST(request: Request) {
     let paymentUpdates = 0;
     let shipmentUpdates = 0;
 
-    const payments = await prisma.payment.findMany({
-      where: { checkoutSessionId: { not: null } },
-      take: 100,
-    });
-    for (const payment of payments) {
-      if (!payment.checkoutSessionId) continue;
-      try {
-        const session = await getStripe().checkout.sessions.retrieve(
-          payment.checkoutSessionId
-        );
-        const providerStatus = getPaymentStatus(session.status);
-        const providerPaymentId =
-          typeof session.payment_intent === "string"
-            ? session.payment_intent
-            : session.payment_intent?.id || null;
-
-        if (
-          payment.status !== providerStatus ||
-          payment.providerPaymentId !== providerPaymentId
-        ) {
-          await prisma.payment.update({
-            where: { id: payment.id },
-            data: { status: providerStatus, providerPaymentId },
-          });
-          await recordAudit({
-            actorId: authorization.session!.user.id,
-            action: "payment.reconciled",
-            entityType: "payment",
-            entityId: payment.id,
-            changes: {
-              before: { status: payment.status, providerPaymentId: payment.providerPaymentId },
-              after: { status: providerStatus, providerPaymentId },
-            },
-          });
-          paymentUpdates++;
-        }
-      } catch {
-        // Provider lookup failures are reported by GET and intentionally not applied.
-      }
+    // Lookup failures are reported by GET and intentionally not applied.
+    for (const { payment, change } of await reconcilePayments(true)) {
+      if (!change) continue;
+      await recordAudit({
+        actorId: authorization.session!.user.id,
+        action: "payment.reconciled",
+        entityType: "payment",
+        entityId: payment.id,
+        changes: {
+          before: {
+            status: payment.status,
+            providerPaymentId: payment.providerPaymentId,
+          },
+          after: change,
+        },
+      });
+      paymentUpdates++;
     }
 
     const shipments = await prisma.shipment.findMany({ take: 100 });

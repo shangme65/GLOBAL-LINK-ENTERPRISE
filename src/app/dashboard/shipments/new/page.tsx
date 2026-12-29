@@ -155,7 +155,6 @@ export default function NewShipmentPage() {
   const [dimensions, setDimensions] = useState("");
   const [description, setDescription] = useState("");
   const [declaredValue, setDeclaredValue] = useState("0");
-  const [carrier, setCarrier] = useState("global-link");
   const [service, setService] = useState("standard");
   const [customsRequired, setCustomsRequired] = useState(false);
   const [quantity, setQuantity] = useState("1");
@@ -167,8 +166,7 @@ export default function NewShipmentPage() {
     currency: string;
     estimatedDays: number;
     base: number;
-    distanceAdjustment: number;
-    serviceAdjustment: number;
+    weightCharge: number;
     insurance: number;
   } | null>(null);
   const [quoteSignature, setQuoteSignature] = useState<string | null>(null);
@@ -180,7 +178,6 @@ export default function NewShipmentPage() {
     destination: formatAddress(recipient),
     weight: Number(weight),
     dimensions,
-    carrier,
     service,
     declaredValue: Number(declaredValue),
     insuranceSelected,
@@ -320,8 +317,7 @@ export default function NewShipmentPage() {
           weight: Number(weight),
           dimensions,
           description,
-          carrier,
-          service,
+                service,
           declaredValue: Number(declaredValue),
           customsRequired,
           quantity: Number(quantity),
@@ -424,7 +420,7 @@ export default function NewShipmentPage() {
             step="0.01"
             value={weight}
             onChange={(event) => setWeight(event.target.value)}
-            placeholder="Weight in kg"
+            placeholder="Total weight in kg"
             className="px-4 py-3 border border-gray-300 dark:border-gray-700 rounded-lg"
           />
           <input
@@ -452,17 +448,6 @@ export default function NewShipmentPage() {
             placeholder="Package quantity"
             className="px-4 py-3 border border-gray-300 dark:border-gray-700 rounded-lg"
           />
-          <select
-            value={carrier}
-            onChange={(event) => setCarrier(event.target.value)}
-            className="px-4 py-3 border border-gray-300 dark:border-gray-700 rounded-lg"
-          >
-            <option value="global-link">Global Link</option>
-            <option value="dhl">DHL</option>
-            <option value="fedex">FedEx</option>
-            <option value="ups">UPS</option>
-            <option value="usps">USPS</option>
-          </select>
           <select
             value={service}
             onChange={(event) => setService(event.target.value)}
@@ -536,8 +521,7 @@ export default function NewShipmentPage() {
           </p>
           <dl className="mt-4 grid sm:grid-cols-2 gap-2 text-sm text-gray-700 dark:text-gray-200">
             <div><dt className="inline">Base:</dt> <dd className="inline">{quote.currency} {quote.base.toFixed(2)}</dd></div>
-            <div><dt className="inline">Distance:</dt> <dd className="inline">{quote.currency} {quote.distanceAdjustment.toFixed(2)}</dd></div>
-            <div><dt className="inline">Service:</dt> <dd className="inline">{quote.currency} {quote.serviceAdjustment.toFixed(2)}</dd></div>
+            <div><dt className="inline">Weight:</dt> <dd className="inline">{quote.currency} {quote.weightCharge.toFixed(2)}</dd></div>
             <div><dt className="inline">Insurance:</dt> <dd className="inline">{quote.currency} {quote.insurance.toFixed(2)}</dd></div>
           </dl>
         </div>

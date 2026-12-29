@@ -11,7 +11,7 @@ Do not launch when any of these are unresolved:
 - `/api/health` is not `200` with `status: "ready"` and a connected database.
 - Production environment validation fails.
 - Database migration state is unknown or schema drift is unverified.
-- Stripe checkout or webhook processing has not been tested in the target
+- NOWPayments checkout or webhook processing has not been tested in the target
   environment.
 - Carrier webhook signatures and duplicate-event handling have not been tested.
 - Backup and restore procedures have not been executed successfully.
@@ -24,7 +24,7 @@ Do not launch when any of these are unresolved:
    migration/release state.
 3. Configure secrets in the deployment platform; never place live secrets in
    source files or logs.
-4. Confirm Stripe and carrier webhook endpoint URLs and signing secrets.
+4. Confirm NOWPayments and carrier webhook endpoint URLs and signing secrets.
 5. Verify the application domain, `NEXTAUTH_URL`, and
    `NEXT_PUBLIC_APP_URL` match exactly.
    Production URLs should use `https://www.globallinkenterprise.online`; confirm
@@ -37,7 +37,7 @@ Configure alerts for:
 
 - `/api/health` degraded/unreachable for the agreed threshold.
 - Elevated 5xx/API error rate.
-- Payment webhook and Stripe checkout failures.
+- Payment webhook and NOWPayments checkout failures.
 - Carrier webhook failures or signature rejection spikes.
 - Database connection and latency failures.
 - Job/webhook retry exhaustion.
@@ -63,12 +63,12 @@ application smoke checks have passed.
 Use test/sandbox credentials and no real customer data unless the launch plan
 explicitly requires production validation.
 
-### Stripe
+### NOWPayments
 
-- Create and cancel/expire a checkout session.
+- Create an invoice and let it expire or cancel it.
 - Process a successful payment webhook.
 - Verify shipment/payment reconciliation.
-- Test receipt and refund flows.
+- Test an underpaid payment, a receipt, and recording a refund.
 - Replay a webhook event and verify duplicate-safe handling.
 
 ### Carrier and webhooks

@@ -10,7 +10,7 @@ export default function RefundPage() {
         <h2 className="text-xl font-bold text-gray-900 dark:text-gray-100">Requesting a refund</h2>
         <p>Submit a refund request with the shipment or payment reference and reason. Completed carrier services, third-party charges, taxes, duties, and non-refundable fees may not be refundable.</p>
         <h2 className="text-xl font-bold text-gray-900 dark:text-gray-100">Review and timing</h2>
-        <p>Requests are reviewed against payment and shipment records. Approved refunds are sent through the original payment method when supported; carrier or bank timing can affect posting.</p>
+        <p>Requests are reviewed against payment and shipment records. Approved refunds are sent in cryptocurrency to a wallet address you confirm with us; network timing can affect arrival.</p>
         <h2 className="text-xl font-bold text-gray-900 dark:text-gray-100">Disputes</h2>
         <p>Customers may submit supporting evidence through support or the claims process for a review.</p>
       </article>

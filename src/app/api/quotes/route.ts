@@ -1,21 +1,22 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
+import {
+  getAvailableServices,
+  getQuote,
+  PricingUnavailableError,
+} from "@/lib/quotes";
 import { quoteSchema } from "@/lib/shipments";
-import { getLiveQuote, getLiveCarrierServices } from "@/lib/live-quote";
+
+export const dynamic = "force-dynamic";
 
 export async function GET() {
   try {
-    const services = await getLiveCarrierServices();
-    return NextResponse.json({ services });
+    return NextResponse.json({ services: await getAvailableServices() });
   } catch (error) {
+    console.error("Failed to load services:", error);
     return NextResponse.json(
-      {
-        error:
-          error instanceof Error
-            ? error.message
-            : "Failed to discover carrier services",
-      },
-      { status: 503 }
+      { error: "Failed to load services" },
+      { status: 500 }
     );
   }
 }
@@ -23,29 +24,22 @@ export async function GET() {
 export async function POST(request: Request) {
   try {
     const body = quoteSchema.parse(await request.json());
-    const quote = await getLiveQuote(body);
-    return NextResponse.json({
-      quote,
-    });
+    return NextResponse.json({ quote: await getQuote(body) });
   } catch (error) {
     if (error instanceof z.ZodError) {
       return NextResponse.json(
-        {
-          error: "Invalid quote details",
-          issues: error.issues,
-        },
+        { error: "Invalid quote details", issues: error.issues },
         { status: 400 }
       );
     }
+    if (error instanceof PricingUnavailableError) {
+      return NextResponse.json({ error: error.message }, { status: 503 });
+    }
 
+    console.error("Failed to calculate quote:", error);
     return NextResponse.json(
-      {
-        error:
-          error instanceof Error
-            ? error.message
-            : "Failed to calculate live quote",
-      },
-      { status: 503 }
+      { error: "Failed to calculate quote" },
+      { status: 500 }
     );
   }
 }

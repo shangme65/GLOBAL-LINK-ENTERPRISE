@@ -45,6 +45,13 @@ const statusLabels: Record<ShipmentStatus, string> = {
   cancelled: "Cancelled",
 };
 
+const paymentMessages: Record<string, string> = {
+  processing: "We received your payment and are waiting for network confirmation.",
+  underpaid:
+    "The amount received was less than the price. Please contact support before sending more.",
+  review: "We are reviewing your payment. Please don't pay again.",
+};
+
 export default function ShipmentDetailPage() {
   const params = useParams<{ id: string }>();
   const [shipment, setShipment] = useState<Shipment | null>(null);
@@ -53,8 +60,15 @@ export default function ShipmentDetailPage() {
   const [actionMessage, setActionMessage] = useState("");
   const [pickupDate, setPickupDate] = useState("");
   const [pickupWindow, setPickupWindow] = useState("09:00-12:00");
+  const [returnedFromPayment, setReturnedFromPayment] = useState(false);
   const [claimType, setClaimType] = useState("damaged");
   const [claimDescription, setClaimDescription] = useState("");
+
+  useEffect(() => {
+    setReturnedFromPayment(
+      new URLSearchParams(window.location.search).get("payment") === "success"
+    );
+  }, []);
 
   useEffect(() => {
     const loadShipment = async () => {
@@ -356,14 +370,31 @@ export default function ShipmentDetailPage() {
                 </a>
               )}
             </div>
+          ) : shipment.payment && paymentMessages[shipment.payment.status] ? (
+            <p className="text-gray-700 dark:text-gray-200">
+              {paymentMessages[shipment.payment.status]}
+            </p>
+          ) : shipment.status === "cancelled" ? (
+            <p className="text-gray-700 dark:text-gray-200">
+              This shipment was cancelled.
+            </p>
           ) : (
-            <button
-              type="button"
-              onClick={startCheckout}
-              className="px-5 py-3 bg-primary-600 text-white rounded-lg font-semibold"
-            >
-              Pay for shipment
-            </button>
+            <>
+              {returnedFromPayment && (
+                <p className="text-gray-700 dark:text-gray-200">
+                  If you have already paid, please don&apos;t pay again. It can take
+                  a while for the network to confirm it. Refresh this page to
+                  check.
+                </p>
+              )}
+              <button
+                type="button"
+                onClick={startCheckout}
+                className="px-5 py-3 bg-primary-600 text-white rounded-lg font-semibold"
+              >
+                Pay with crypto
+              </button>
+            </>
           )}
         </div>
 

@@ -2,7 +2,9 @@ import assert from "node:assert/strict";
 import { createHmac } from "node:crypto";
 import { describe, it } from "node:test";
 import {
+  getCarrierProvider,
   LiveCarrierProvider,
+  OwnDeliveryProvider,
   retryCarrierOperation,
   verifyCarrierWebhook,
 } from "../src/lib/carriers";
@@ -23,6 +25,23 @@ describe("carrier provider", () => {
       }),
       /CARRIER_API_BASE_URL/
     );
+  });
+});
+
+describe("own delivery", () => {
+  it("creates a label without any outside service", async () => {
+    const provider = getCarrierProvider("global-link");
+    assert.equal(provider instanceof OwnDeliveryProvider, true);
+    const label = await provider.createLabel({
+      trackingNumber: "GL-2026-ABC123",
+      origin: "São Paulo",
+      destination: "New York",
+      weight: 10,
+      dimensions: "30x20x15 cm",
+    });
+    const text = Buffer.from(label.labelData, "base64").toString("utf8");
+    assert.match(text, /GL-2026-ABC123/);
+    assert.match(text, /São Paulo/);
   });
 });
 

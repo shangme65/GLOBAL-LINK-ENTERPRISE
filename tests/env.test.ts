@@ -28,6 +28,6 @@ describe("environment validation", () => {
     const result = validateProductionEnvironment(core);
 
     assert.equal(result.valid, false);
-    assert.equal(result.missing.includes("STRIPE_SECRET_KEY"), true);
+    assert.equal(result.missing.includes("NOWPAYMENTS_API_KEY"), true);
   });
 });

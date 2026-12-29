@@ -5,11 +5,18 @@ import { motion, AnimatePresence } from "framer-motion";
 import Link from "next/link";
 import { FaShippingFast, FaShieldAlt, FaGlobe, FaChartLine, FaClock, FaLock, FaBars, FaTimes } from "react-icons/fa";
 import { LanguageSwitcher } from "@/components/LanguageSwitcher";
+import { signOut, useSession } from "next-auth/react";
 import { translate } from "@/lib/i18n";
+import { isStaff } from "@/lib/roles";
 import { useLocale } from "@/lib/use-locale";
 
 export default function Home() {
   const locale = useLocale();
+  const { data: session, status } = useSession();
+  const loggedIn = status === "authenticated";
+  const dashboardHref = isStaff(session?.user.role)
+    ? "/admin/dashboard"
+    : "/dashboard";
   const [mounted, setMounted] = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
@@ -104,6 +111,28 @@ export default function Home() {
             {/* Desktop Auth Buttons */}
             <div className="hidden md:flex items-center space-x-4">
               <LanguageSwitcher />
+              {loggedIn ? (
+                <>
+                <motion.button
+                  onClick={() => signOut({ callbackUrl: "/" })}
+                  whileHover={{ scale: 1.05 }}
+                  whileTap={{ scale: 0.95 }}
+                  className="px-4 py-2 text-primary-600 dark:text-primary-300 hover:text-primary-700 dark:hover:text-primary-300 transition-colors"
+                >
+                  {translate(locale, "signOut")}
+                </motion.button>
+              <Link href={dashboardHref}>
+                <motion.button
+                  whileHover={{ scale: 1.05 }}
+                  whileTap={{ scale: 0.95 }}
+                  className="px-6 py-2 bg-gradient-to-r from-primary-600 to-primary-700 text-white rounded-lg shadow-lg hover:shadow-xl transition-all"
+                >
+                  {translate(locale, "dashboard")}
+                </motion.button>
+              </Link>
+                </>
+              ) : status === "unauthenticated" ? (
+                <>
               <Link href="/auth/login">
                 <motion.button
                   whileHover={{ scale: 1.05 }}
@@ -122,6 +151,8 @@ export default function Home() {
                   {translate(locale, "getStarted")}
                 </motion.button>
               </Link>
+                </>
+              ) : null}
             </div>
             
             {/* Mobile Menu Button */}
@@ -176,6 +207,24 @@ export default function Home() {
                   <LanguageSwitcher />
                 </div>
                 <div className="pt-4 space-y-2 border-t border-gray-200 dark:border-gray-700">
+                  {loggedIn ? (
+                    <>
+                      <button
+                        onClick={() => signOut({ callbackUrl: "/" })}
+                        className="w-full py-2 text-primary-600 dark:text-primary-300 hover:text-primary-700 dark:hover:text-primary-300 transition-colors font-medium"
+                      >
+                        {translate(locale, "signOut")}
+                      </button>
+                      <Link
+                        href={dashboardHref}
+                        onClick={() => setMobileMenuOpen(false)}
+                        className="block w-full py-2 text-center bg-gradient-to-r from-primary-600 to-primary-700 text-white rounded-lg shadow-lg"
+                      >
+                        {translate(locale, "dashboard")}
+                      </Link>
+                    </>
+                  ) : status === "unauthenticated" ? (
+                    <>
                   <Link href="/auth/login" onClick={() => setMobileMenuOpen(false)}>
                     <button className="w-full py-2 text-primary-600 dark:text-primary-300 hover:text-primary-700 dark:hover:text-primary-300 transition-colors font-medium">
                       {translate(locale, "login")}
@@ -186,6 +235,8 @@ export default function Home() {
                       {translate(locale, "getStarted")}
                     </button>
                   </Link>
+                    </>
+                  ) : null}
                 </div>
               </div>
             </motion.div>
@@ -226,7 +277,7 @@ export default function Home() {
               transition={{ delay: 0.5 }}
               className="flex flex-col sm:flex-row gap-3 sm:gap-4 justify-center px-4"
             >
-              <Link href="/auth/register">
+              <Link href={loggedIn ? "/dashboard/shipments/new" : "/auth/register"}>
                 <motion.button
                   whileHover={{ scale: 1.05, boxShadow: "0 20px 25px -5px rgba(0, 0, 0, 0.1)" }}
                   whileTap={{ scale: 0.95 }}
@@ -334,13 +385,13 @@ export default function Home() {
           <p className="text-base sm:text-lg md:text-xl text-gray-600 dark:text-gray-300 mb-6 sm:mb-8 px-4">
             Join thousands of businesses that trust Global Link Enterprise
           </p>
-          <Link href="/auth/register">
+          <Link href={loggedIn ? dashboardHref : "/auth/register"}>
             <motion.button
               whileHover={{ scale: 1.05 }}
               whileTap={{ scale: 0.95 }}
               className="w-full sm:w-auto px-8 sm:px-10 py-3 sm:py-4 bg-gradient-to-r from-primary-600 to-primary-700 text-white rounded-lg text-base sm:text-lg font-semibold shadow-xl"
             >
-              Create Free Account
+              {loggedIn ? translate(locale, "dashboard") : "Create Free Account"}
             </motion.button>
           </Link>
         </motion.div>

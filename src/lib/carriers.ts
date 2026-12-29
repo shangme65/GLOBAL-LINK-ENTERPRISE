@@ -1,4 +1,5 @@
 import { createHmac, timingSafeEqual } from "crypto";
+import { OWN_CARRIER } from "@/lib/shipments";
 
 export type CarrierLabel = {
   reference: string;
@@ -33,6 +34,40 @@ export interface CarrierProvider {
     location?: string;
     description?: string;
   }>;
+}
+
+// Global Link's own deliveries. Staff update the tracking status, so there is
+// no outside status to reconcile.
+export class OwnDeliveryProvider implements CarrierProvider {
+  async createLabel(shipment: {
+    trackingNumber: string;
+    origin: string;
+    destination: string;
+    weight: number;
+    dimensions: string;
+  }) {
+    const label = [
+      "GLOBAL LINK ENTERPRISE",
+      `Tracking: ${shipment.trackingNumber}`,
+      "",
+      `From: ${shipment.origin}`,
+      `To: ${shipment.destination}`,
+      "",
+      `Weight: ${shipment.weight} kg`,
+      `Dimensions: ${shipment.dimensions}`,
+    ].join("\n");
+    return {
+      reference: shipment.trackingNumber,
+      labelData: Buffer.from(label, "utf8").toString("base64"),
+      format: "text/plain; charset=utf-8",
+    };
+  }
+
+  async cancelShipment() {}
+
+  async schedulePickup(input: { trackingNumber: string }) {
+    return { confirmation: input.trackingNumber };
+  }
 }
 
 export class LiveCarrierProvider implements CarrierProvider {
@@ -164,8 +199,11 @@ export async function retryCarrierOperation<T>(
   throw lastError;
 }
 
-export function getCarrierProvider(carrier = "global-link") {
-  return new LiveCarrierProvider(carrier.trim().toLowerCase() || "global-link");
+export function getCarrierProvider(carrier = OWN_CARRIER): CarrierProvider {
+  const name = carrier.trim().toLowerCase() || OWN_CARRIER;
+  return name === OWN_CARRIER
+    ? new OwnDeliveryProvider()
+    : new LiveCarrierProvider(name);
 }
 
 export function verifyCarrierWebhook(

@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getCarrierProvider, LiveCarrierProvider } from "@/lib/carriers";
-import { getPaymentStatus, getStripe } from "@/lib/payments";
+import { reconcilePayments } from "@/lib/payment-updates";
 import { isShipmentStatus } from "@/lib/shipments";
 import { prisma } from "@/lib/prisma";
 import { sendReconciliationAlert } from "@/lib/alerts";
@@ -25,10 +25,7 @@ export async function GET(request: NextRequest) {
   let errors = 0;
 
   const [payments, shipments] = await Promise.all([
-    prisma.payment.findMany({
-      where: { checkoutSessionId: { not: null } },
-      take: 100,
-    }),
+    reconcilePayments(false),
     prisma.shipment.findMany({
       select: {
         id: true,
@@ -40,27 +37,9 @@ export async function GET(request: NextRequest) {
     }),
   ]);
 
-  for (const payment of payments) {
-    if (!payment.checkoutSessionId) continue;
-    try {
-      const session = await getStripe().checkout.sessions.retrieve(
-        payment.checkoutSessionId
-      );
-      const providerStatus = getPaymentStatus(session.status);
-      const providerPaymentId =
-        typeof session.payment_intent === "string"
-          ? session.payment_intent
-          : session.payment_intent?.id || null;
-
-      if (
-        payment.status !== providerStatus ||
-        payment.providerPaymentId !== providerPaymentId
-      ) {
-        paymentDifferences++;
-      }
-    } catch {
-      errors++;
-    }
+  for (const difference of payments) {
+    if (difference.error) errors++;
+    else paymentDifferences++;
   }
 
   for (const shipment of shipments) {

@@ -9,6 +9,9 @@ export const shipmentStatuses = [
 
 export type ShipmentStatus = (typeof shipmentStatuses)[number];
 
+// Global Link delivers every shipment itself.
+export const OWN_CARRIER = "global-link";
+
 export const trackingNumberSchema = z
   .string()
   .trim()
@@ -22,8 +25,8 @@ export const shipmentCreateSchema = z.object({
   dimensions: z.string().trim().min(1).max(255),
   description: z.string().trim().max(1000).optional(),
   estimatedDelivery: z.string().datetime().optional(),
-  carrier: z.string().trim().min(1).max(100).default("global-link"),
-  service: z.string().trim().min(1).max(100).default("standard"),
+  carrier: z.literal(OWN_CARRIER).default(OWN_CARRIER),
+  service: z.enum(["standard", "express"]).default("standard"),
   declaredValue: z.number().nonnegative().finite().default(0),
   customsRequired: z.boolean().default(false),
   quantity: z.number().int().positive().default(1),
@@ -68,35 +71,29 @@ export const quoteSchema = z.object({
   destination: z.string().trim().min(1).max(255),
   weight: z.number().positive().finite(),
   dimensions: z.string().trim().min(1).max(255),
-  carrier: z.string().trim().min(1).max(100).default("global-link"),
+  carrier: z.literal(OWN_CARRIER).default(OWN_CARRIER),
   service: z.enum(["standard", "express"]),
   declaredValue: z.number().nonnegative().finite().default(0),
   insuranceSelected: z.boolean().default(false),
 });
 
 export function calculateShippingQuote(
-  input: z.infer<typeof quoteSchema>
+  input: z.infer<typeof quoteSchema>,
+  rates: { baseRate: number; weightRate: number }
 ) {
-  const distanceMultiplier =
-    input.origin.toLowerCase() === input.destination.toLowerCase()
-      ? 1
-      : 1.35;
-  const serviceMultiplier = input.service === "express" ? 1.65 : 1;
-  const insurance = input.insuranceSelected ? input.declaredValue * 0.01 : 0;
-  const base = 12 + input.weight * 2.25;
-  const subtotal = base * distanceMultiplier * serviceMultiplier;
+  const toCents = (value: number) => Math.round(value * 100);
+  const base = toCents(rates.baseRate);
+  const weightCharge = toCents(input.weight * rates.weightRate);
+  const insurance = input.insuranceSelected
+    ? toCents(input.declaredValue * 0.01)
+    : 0;
 
   return {
     currency: "USD",
-    base: Number(base.toFixed(2)),
-    distanceAdjustment: Number(
-      (subtotal - base * serviceMultiplier).toFixed(2)
-    ),
-    serviceAdjustment: Number(
-      (base * serviceMultiplier * distanceMultiplier - subtotal).toFixed(2)
-    ),
-    insurance: Number(insurance.toFixed(2)),
-    total: Number((subtotal + insurance).toFixed(2)),
+    base: base / 100,
+    weightCharge: weightCharge / 100,
+    insurance: insurance / 100,
+    total: (base + weightCharge + insurance) / 100,
     estimatedDays: input.service === "express" ? 2 : 5,
   };
 }
