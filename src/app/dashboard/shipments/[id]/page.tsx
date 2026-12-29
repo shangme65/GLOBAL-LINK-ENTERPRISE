@@ -26,6 +26,7 @@ type Shipment = {
   service: string;
   carrierReference: string | null;
   labelData: string | null;
+  quotedAmount: number | null;
   payment: {
     id: string;
     status: string;
@@ -380,6 +381,11 @@ export default function ShipmentDetailPage() {
             </p>
           ) : (
             <>
+              {shipment.quotedAmount !== null && (
+                <p className="text-2xl font-bold text-gray-900 dark:text-gray-100">
+                  USD {(shipment.quotedAmount / 100).toFixed(2)}
+                </p>
+              )}
               {returnedFromPayment && (
                 <p className="text-gray-700 dark:text-gray-200">
                   If you have already paid, please don&apos;t pay again. It can take

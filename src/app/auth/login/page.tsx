@@ -1,7 +1,7 @@
 "use client";
 
-import { useState } from "react";
-import { signIn } from "next-auth/react";
+import { useEffect, useState } from "react";
+import { signIn, useSession } from "next-auth/react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { motion } from "framer-motion";
@@ -27,6 +27,13 @@ function getRedirectPath() {
 
 export default function LoginPage() {
   const router = useRouter();
+  const { status } = useSession();
+
+  // Someone who is already logged in doesn't need the form.
+  useEffect(() => {
+    if (status === "authenticated") router.replace(getRedirectPath());
+  }, [status, router]);
+
   const [formData, setFormData] = useState({
     email: "",
     password: "",

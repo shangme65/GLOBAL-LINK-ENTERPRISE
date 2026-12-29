@@ -86,6 +86,7 @@ model Shipment {
   quantity         Int      @default(1)
   insuranceSelected Boolean @default(false)
   customsDocuments Json?
+  quotedAmount     Int? // Price the customer was quoted, in US cents
 
   estimatedDelivery DateTime?
   actualDelivery    DateTime?

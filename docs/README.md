@@ -125,6 +125,7 @@ global-link-enterprise/
 ├── components/
 │   └── providers/
 │       └── AuthProvider.tsx       # NextAuth session provider
+├── docs/                          # Guides, including this README
 ├── lib/
 │   ├── auth.ts                    # NextAuth configuration
 │   └── prisma.ts                  # Prisma client
@@ -134,7 +135,6 @@ global-link-enterprise/
 │   └── next-auth.d.ts            # NextAuth type definitions
 ├── .env.local                     # Environment variables
 ├── .gitignore                     # Git ignore rules
-├── copilot-instructions.md        # GitHub Copilot instructions
 ├── next.config.js                 # Next.js configuration
 ├── package.json                   # Dependencies
 ├── postcss.config.js              # PostCSS configuration

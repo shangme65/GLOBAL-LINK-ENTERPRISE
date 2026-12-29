@@ -1,4 +1,4 @@
-const CACHE_NAME = "global-link-shell-v2";
+const CACHE_NAME = "global-link-shell-v3";
 const APP_SHELL = ["/", "/offline.html", "/manifest.json", "/icon.svg"];
 
 self.addEventListener("install", (event) => {
@@ -42,6 +42,9 @@ self.addEventListener("fetch", (event) => {
     );
     return;
   }
+
+  // Local development reuses file names, so cached code would go stale.
+  if (["localhost", "127.0.0.1"].includes(url.hostname)) return;
 
   const isStaticAsset =
     url.pathname.startsWith("/_next/static/") ||

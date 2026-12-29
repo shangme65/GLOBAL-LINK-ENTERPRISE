@@ -19,6 +19,7 @@ const productionEnvironmentSchema = coreEnvironmentSchema.extend({
   ANALYTICS_API_TOKEN: z.string().min(8),
   CRON_SECRET: z.string().min(32),
   ALERT_WEBHOOK_URL: z.string().url().optional(),
+  EASYSHIP_API_TOKEN: z.string().regex(/^(prod|sand)_/).optional(),
   NOWPAYMENTS_API_KEY: z.string().min(8),
   NOWPAYMENTS_IPN_SECRET: z.string().min(8),
   NOWPAYMENTS_SANDBOX: z.enum(["true", "false"]).optional(),

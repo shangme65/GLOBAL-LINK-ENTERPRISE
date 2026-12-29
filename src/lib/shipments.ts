@@ -1,4 +1,6 @@
 import { z } from "zod";
+import { countryName, isCountryCode, STATE_REQUIRED } from "@/lib/countries";
+import { itemCategoryKeys } from "@/lib/item-categories";
 
 export const shipmentStatuses = [
   "pending",
@@ -12,27 +14,71 @@ export type ShipmentStatus = (typeof shipmentStatuses)[number];
 // Global Link delivers every shipment itself.
 export const OWN_CARRIER = "global-link";
 
+export const shippingServices = ["standard", "express"] as const;
+
+export type ShippingService = (typeof shippingServices)[number];
+
 export const trackingNumberSchema = z
   .string()
   .trim()
   .toUpperCase()
   .regex(/^GL-\d{4}-[A-F0-9]{12}$/, "Enter a valid Global Link tracking number");
 
-export const shipmentCreateSchema = z.object({
-  origin: z.string().trim().min(1).max(255),
-  destination: z.string().trim().min(1).max(255),
-  weight: z.number().positive().finite(),
-  dimensions: z.string().trim().min(1).max(255),
-  description: z.string().trim().max(1000).optional(),
-  estimatedDelivery: z.string().datetime().optional(),
-  carrier: z.literal(OWN_CARRIER).default(OWN_CARRIER),
-  service: z.enum(["standard", "express"]).default("standard"),
-  declaredValue: z.number().nonnegative().finite().default(0),
-  customsRequired: z.boolean().default(false),
-  quantity: z.number().int().positive().default(1),
+const locationFields = {
+  line1: z.string().trim().min(1).max(255),
+  line2: z.string().trim().max(255).optional(),
+  city: z.string().trim().min(1).max(100),
+  // Some countries have no states or no postal codes.
+  state: z.string().trim().max(100).default(""),
+  postalCode: z.string().trim().max(20).default(""),
+  country: z
+    .string()
+    .trim()
+    .toUpperCase()
+    .refine(isCountryCode, "Select a country"),
+};
+
+const locationSchema = z.object(locationFields);
+
+const contactSchema = locationSchema.extend({
+  name: z.string().trim().min(1).max(100),
+});
+
+export const quoteSchema = z.object({
+  sender: locationSchema,
+  recipient: locationSchema,
+  category: z.enum(itemCategoryKeys),
+  weight: z.number().positive().max(10_000),
+  length: z.number().positive().max(1_000),
+  width: z.number().positive().max(1_000),
+  height: z.number().positive().max(1_000),
+  quantity: z.number().int().positive().max(20).default(1),
+  declaredValue: z.number().positive().max(1_000_000),
   insuranceSelected: z.boolean().default(false),
+});
+
+export const shipmentCreateSchema = quoteSchema.extend({
+  sender: contactSchema,
+  recipient: contactSchema,
+  service: z.enum(shippingServices),
+  quoteToken: z.string().max(200),
+  description: z.string().trim().max(1000).optional(),
+  customsRequired: z.boolean().default(false),
   customsDocuments: z.array(z.string().trim().min(1).max(255)).default([]),
 });
+
+export function formatAddress(address: z.infer<typeof contactSchema>) {
+  return [
+    address.name,
+    address.line1,
+    address.line2,
+    address.city,
+    [address.state, address.postalCode].filter(Boolean).join(" "),
+    countryName(address.country),
+  ]
+    .filter(Boolean)
+    .join(", ");
+}
 
 export const addressSchema = z.object({
   label: z.string().trim().min(1).max(100),
@@ -40,12 +86,7 @@ export const addressSchema = z.object({
   name: z.string().trim().min(1).max(100),
   company: z.string().trim().max(100).optional(),
   phone: z.string().trim().max(50).optional(),
-  line1: z.string().trim().min(1).max(255),
-  line2: z.string().trim().max(255).optional(),
-  city: z.string().trim().min(1).max(100),
-  state: z.string().trim().min(1).max(100),
-  postalCode: z.string().trim().min(1).max(20),
-  country: z.string().trim().min(2).max(100),
+  ...locationFields,
 });
 
 export function validateAddress(
@@ -53,49 +94,19 @@ export function validateAddress(
 ) {
   const issues: string[] = [];
 
-  if (!/[A-Za-z0-9]/.test(address.line1)) {
+  if (!/[\p{L}\p{N}]/u.test(address.line1)) {
     issues.push("Street address must contain alphanumeric characters");
   }
-  if (!/[A-Za-z0-9]/.test(address.postalCode)) {
+  if (address.postalCode && !/[A-Za-z0-9]/.test(address.postalCode)) {
     issues.push("Postal code must contain alphanumeric characters");
   }
-  if (address.country.trim().length < 2) {
-    issues.push("Country is required");
+  if (STATE_REQUIRED.includes(address.country) && !address.state) {
+    issues.push(
+      `State or province is required for ${countryName(address.country)}`
+    );
   }
 
   return { valid: issues.length === 0, issues };
-}
-
-export const quoteSchema = z.object({
-  origin: z.string().trim().min(1).max(255),
-  destination: z.string().trim().min(1).max(255),
-  weight: z.number().positive().finite(),
-  dimensions: z.string().trim().min(1).max(255),
-  carrier: z.literal(OWN_CARRIER).default(OWN_CARRIER),
-  service: z.enum(["standard", "express"]),
-  declaredValue: z.number().nonnegative().finite().default(0),
-  insuranceSelected: z.boolean().default(false),
-});
-
-export function calculateShippingQuote(
-  input: z.infer<typeof quoteSchema>,
-  rates: { baseRate: number; weightRate: number }
-) {
-  const toCents = (value: number) => Math.round(value * 100);
-  const base = toCents(rates.baseRate);
-  const weightCharge = toCents(input.weight * rates.weightRate);
-  const insurance = input.insuranceSelected
-    ? toCents(input.declaredValue * 0.01)
-    : 0;
-
-  return {
-    currency: "USD",
-    base: base / 100,
-    weightCharge: weightCharge / 100,
-    insurance: insurance / 100,
-    total: (base + weightCharge + insurance) / 100,
-    estimatedDays: input.service === "express" ? 2 : 5,
-  };
 }
 
 export const shipmentStatusUpdateSchema = z.object({

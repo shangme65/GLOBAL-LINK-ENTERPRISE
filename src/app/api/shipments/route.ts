@@ -5,8 +5,12 @@ import { z } from "zod";
 import { authOptions } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { isManager } from "@/lib/roles";
+import { verifyQuote } from "@/lib/quotes";
+import { ITEM_CATEGORIES } from "@/lib/item-categories";
 import {
+  formatAddress,
   isShipmentStatus,
+  OWN_CARRIER,
   shipmentCreateSchema,
 } from "@/lib/shipments";
 import {
@@ -140,26 +144,43 @@ export async function POST(request: Request) {
       return NextResponse.json({ shipment: existing }, { status: 200 });
     }
 
+    const quote = verifyQuote(
+      body.quoteToken,
+      body.service,
+      body,
+      session.user.id
+    );
+    if (!quote) {
+      return NextResponse.json(
+        { error: "This price has expired. Please calculate the quote again." },
+        { status: 409 }
+      );
+    }
+    const origin = formatAddress(body.sender);
+
     const shipment = await prisma.$transaction(async (tx) => {
       const created = await tx.shipment.create({
         data: {
           trackingNumber: getTrackingNumber(),
           userId: session.user.id,
-          origin: body.origin,
-          destination: body.destination,
+          origin,
+          destination: formatAddress(body.recipient),
           weight: body.weight,
-          dimensions: body.dimensions,
-          description: body.description,
-          carrier: body.carrier,
+          dimensions: `${body.length} x ${body.width} x ${body.height} cm`,
+          description: [ITEM_CATEGORIES[body.category], body.description]
+            .filter(Boolean)
+            .join(": "),
+          carrier: OWN_CARRIER,
           service: body.service,
           declaredValue: body.declaredValue,
           customsRequired: body.customsRequired,
           quantity: body.quantity,
           insuranceSelected: body.insuranceSelected,
           customsDocuments: body.customsDocuments,
-          estimatedDelivery: body.estimatedDelivery
-            ? new Date(body.estimatedDelivery)
-            : null,
+          quotedAmount: quote.totalCents,
+          estimatedDelivery: new Date(
+            Date.now() + quote.estimatedDays * 86_400_000
+          ),
         },
       });
 
@@ -172,7 +193,7 @@ export async function POST(request: Request) {
         data: {
           shipmentId: created.id,
           status: "pending",
-          location: body.origin,
+          location: origin,
           description: "Shipment created",
         },
       });

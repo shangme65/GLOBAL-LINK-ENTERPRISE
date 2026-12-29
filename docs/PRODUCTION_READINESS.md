@@ -13,6 +13,7 @@ Configure these values in the production environment:
 - `ADDRESS_VALIDATION_API_TOKEN` (optional)
 - `CUSTOMS_TAX_API_BASE_URL`
 - `CUSTOMS_TAX_API_TOKEN`
+- `EASYSHIP_API_TOKEN` (live delivery prices; `sand_` tokens return sample prices. Without it, prices set on `/admin/pricing` are used)
 - `NOWPAYMENTS_API_KEY`
 - `NOWPAYMENTS_IPN_SECRET`
 - `NOWPAYMENTS_SANDBOX` (`true` only when testing with sandbox keys)

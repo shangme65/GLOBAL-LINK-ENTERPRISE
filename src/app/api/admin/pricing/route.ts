@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { requireStaffRole, recordAudit } from "@/lib/admin";
+import { getLiveRateMode } from "@/lib/easyship";
 import { prisma } from "@/lib/prisma";
 import { OWN_CARRIER } from "@/lib/shipments";
 import { MANAGER_ROLES, STAFF_ROLES } from "@/lib/roles";
@@ -27,7 +28,7 @@ export async function GET() {
     orderBy: [{ carrier: "asc" }, { service: "asc" }],
   });
 
-  return NextResponse.json({ rules });
+  return NextResponse.json({ rules, liveRates: getLiveRateMode() });
 }
 
 export async function POST(request: Request) {

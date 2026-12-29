@@ -12,8 +12,6 @@ import {
 import { prisma } from "@/lib/prisma";
 import { isManager } from "@/lib/roles";
 import { assessFraudRisk } from "@/lib/fraud";
-import { getQuote, PricingUnavailableError } from "@/lib/quotes";
-import { quoteSchema } from "@/lib/shipments";
 
 export async function POST(request: Request) {
   const session = await getServerSession(authOptions);
@@ -65,16 +63,16 @@ export async function POST(request: Request) {
       );
     }
 
-    const quote = await getQuote(quoteSchema.parse({
-      origin: shipment.origin,
-      destination: shipment.destination,
-      weight: shipment.weight,
-      dimensions: shipment.dimensions,
-      service: shipment.service,
-      declaredValue: shipment.declaredValue,
-      insuranceSelected: shipment.insuranceSelected,
-    }));
-    const amount = Math.round(quote.total * 100);
+    const amount = shipment.quotedAmount;
+    if (!amount) {
+      return NextResponse.json(
+        {
+          error:
+            "This shipment has no price. Please contact us or create a new shipment.",
+        },
+        { status: 409 }
+      );
+    }
     const user = await prisma.user.findUnique({
       where: { id: shipment.userId },
       select: { createdAt: true },
@@ -154,10 +152,6 @@ export async function POST(request: Request) {
         },
         { status: 400 }
       );
-    }
-
-    if (error instanceof PricingUnavailableError) {
-      return NextResponse.json({ error: error.message }, { status: 503 });
     }
 
     console.error("Failed to create payment checkout:", error);

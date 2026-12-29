@@ -5,8 +5,7 @@ import {
   getShipmentProgress,
   shipmentCreateSchema,
   shipmentStatusUpdateSchema,
-  calculateShippingQuote,
-  quoteSchema,
+  formatAddress,
   validateAddress,
 } from "../src/lib/shipments";
 
@@ -15,42 +14,6 @@ describe("shipment status transitions", () => {
     assert.equal(canTransitionShipmentStatus("pending", "in-transit"), true);
     assert.equal(canTransitionShipmentStatus("in-transit", "delivered"), true);
     assert.equal(canTransitionShipmentStatus("pending", "cancelled"), true);
-  });
-
-  describe("shipping quotes", () => {
-    const quoteFor = (input: Record<string, unknown> = {}) =>
-      calculateShippingQuote(
-        quoteSchema.parse({
-          origin: "Los Angeles, USA",
-          destination: "New York, USA",
-          weight: 10,
-          dimensions: "30x20x15 cm",
-          service: "standard",
-          declaredValue: 100,
-          ...input,
-        }),
-        { baseRate: 12, weightRate: 2.25 }
-      );
-
-    it("charges exactly the configured base and weight prices", () => {
-      const quote = quoteFor();
-      assert.equal(quote.base, 12);
-      assert.equal(quote.weightCharge, 22.5);
-      assert.equal(quote.total, 34.5);
-      assert.equal(quote.estimatedDays, 5);
-      assert.equal(quoteFor({ service: "express" }).estimatedDays, 2);
-    });
-
-    it("only adds insurance when selected", () => {
-      assert.equal(quoteFor().insurance, 0);
-      const insured = quoteFor({ insuranceSelected: true });
-      assert.equal(insured.insurance, 1);
-      assert.equal(insured.total, 35.5);
-    });
-
-    it("only accepts Global Link as the carrier", () => {
-      assert.throws(() => quoteFor({ carrier: "dhl" }));
-    });
   });
 
   it("rejects invalid and terminal transitions", () => {
@@ -68,27 +31,52 @@ describe("shipment status transitions", () => {
 });
 
 describe("shipment validation", () => {
-  it("accepts valid shipment creation data", () => {
-    const result = shipmentCreateSchema.safeParse({
-      origin: "Los Angeles, USA",
-      destination: "New York, USA",
-      weight: 25,
-      dimensions: "30x20x15 cm",
-      description: "Documents",
-    });
+  const shipment = {
+    sender: { name: "A", line1: "1 Main St", city: "Dubai", country: "ae" },
+    recipient: {
+      name: "B",
+      line1: "2 High St",
+      city: "Austin",
+      state: "TX",
+      postalCode: "78701",
+      country: "US",
+    },
+    category: "fashion",
+    weight: 2,
+    length: 30,
+    width: 20,
+    height: 10,
+    declaredValue: 50,
+    service: "standard",
+    quoteToken: "token",
+  };
 
-    assert.equal(result.success, true);
+  it("accepts valid shipment creation data", () => {
+    const result = shipmentCreateSchema.parse(shipment);
+    assert.equal(
+      formatAddress(result.sender),
+      "A, 1 Main St, Dubai, United Arab Emirates"
+    );
+    assert.equal(
+      formatAddress(result.recipient),
+      "B, 2 High St, Austin, TX 78701, United States"
+    );
   });
 
   it("rejects invalid shipment creation data", () => {
-    const result = shipmentCreateSchema.safeParse({
-      origin: "",
-      destination: "New York, USA",
-      weight: -1,
-      dimensions: "",
-    });
-
-    assert.equal(result.success, false);
+    for (const change of [
+      { weight: -1 },
+      { length: 0 },
+      { declaredValue: 0 },
+      { category: "unknown" },
+      { service: "overnight" },
+      { recipient: { ...shipment.recipient, country: "USA" } },
+    ]) {
+      assert.equal(
+        shipmentCreateSchema.safeParse({ ...shipment, ...change }).success,
+        false
+      );
+    }
   });
 
   it("requires location and description for status updates", () => {
@@ -110,7 +98,7 @@ describe("shipment validation", () => {
       city: "Los Angeles",
       state: "California",
       postalCode: "90001",
-      country: "USA",
+      country: "US",
     });
     const invalid = validateAddress({
       label: "Home",
@@ -120,9 +108,21 @@ describe("shipment validation", () => {
       city: "Los Angeles",
       state: "California",
       postalCode: "---",
-      country: "USA",
+      country: "US",
     });
 
+    const noState = validateAddress({
+      label: "Home",
+      type: "sender",
+      name: "Test User",
+      line1: "123 Main Street",
+      city: "Los Angeles",
+      state: "",
+      postalCode: "90001",
+      country: "US",
+    });
+
+    assert.equal(noState.valid, false);
     assert.equal(valid.valid, true);
     assert.equal(invalid.valid, false);
   });

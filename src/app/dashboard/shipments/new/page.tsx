@@ -3,6 +3,8 @@
 import { FormEvent, useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
+import { COUNTRIES, isCountryCode, STATE_REQUIRED } from "@/lib/countries";
+import { ITEM_CATEGORIES } from "@/lib/item-categories";
 
 type Address = {
   id: string;
@@ -43,17 +45,17 @@ const emptyAddress = (type: "sender" | "recipient"): AddressForm => ({
   country: "",
 });
 
-function formatAddress(address: AddressForm) {
-  return [
-    address.name,
-    address.line1,
-    address.line2,
-    `${address.city}, ${address.state} ${address.postalCode}`,
-    address.country,
-  ]
-    .filter(Boolean)
-    .join(", ");
-}
+type Quote = {
+  service: "standard" | "express";
+  currency: string;
+  delivery: number;
+  insurance: number;
+  total: number;
+  estimatedDays: number;
+  token: string;
+};
+
+const serviceNames = { standard: "Standard", express: "Express" };
 
 function AddressFields({
   title,
@@ -118,26 +120,32 @@ function AddressFields({
           className="px-4 py-3 border border-gray-300 dark:border-gray-700 rounded-lg"
         />
         <input
-          required
+          required={STATE_REQUIRED.includes(value.country)}
           value={value.state}
           onChange={(event) => update("state", event.target.value)}
-          placeholder="State or province"
+          placeholder="State or province (if used)"
           className="px-4 py-3 border border-gray-300 dark:border-gray-700 rounded-lg"
         />
         <input
-          required
           value={value.postalCode}
           onChange={(event) => update("postalCode", event.target.value)}
-          placeholder="Postal code"
+          placeholder="Postal code (if used)"
           className="px-4 py-3 border border-gray-300 dark:border-gray-700 rounded-lg"
         />
-        <input
+        <select
           required
+          aria-label={`${title} country`}
           value={value.country}
           onChange={(event) => update("country", event.target.value)}
-          placeholder="Country"
           className="px-4 py-3 border border-gray-300 dark:border-gray-700 rounded-lg"
-        />
+        >
+          <option value="">Select a country</option>
+          {COUNTRIES.map(([code, name]) => (
+            <option key={code} value={code}>
+              {name}
+            </option>
+          ))}
+        </select>
       </div>
     </fieldset>
   );
@@ -152,38 +160,40 @@ export default function NewShipmentPage() {
   );
   const [savedAddresses, setSavedAddresses] = useState<Address[]>([]);
   const [weight, setWeight] = useState("");
-  const [dimensions, setDimensions] = useState("");
+  const [length, setLength] = useState("");
+  const [width, setWidth] = useState("");
+  const [height, setHeight] = useState("");
+  const [category, setCategory] = useState("");
   const [description, setDescription] = useState("");
-  const [declaredValue, setDeclaredValue] = useState("0");
-  const [service, setService] = useState("standard");
+  const [declaredValue, setDeclaredValue] = useState("");
+  const [service, setService] = useState<Quote["service"]>("standard");
   const [customsRequired, setCustomsRequired] = useState(false);
   const [quantity, setQuantity] = useState("1");
   const [insuranceSelected, setInsuranceSelected] = useState(false);
   const [customsDocuments, setCustomsDocuments] = useState("");
   const [saveAddresses, setSaveAddresses] = useState(true);
-  const [quote, setQuote] = useState<{
-    total: number;
-    currency: string;
-    estimatedDays: number;
-    base: number;
-    weightCharge: number;
-    insurance: number;
-  } | null>(null);
+  const [quotes, setQuotes] = useState<Quote[]>([]);
+  const [quoting, setQuoting] = useState(false);
   const [quoteSignature, setQuoteSignature] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState("");
 
   const currentQuoteInput = {
-    origin: formatAddress(sender),
-    destination: formatAddress(recipient),
+    sender,
+    recipient,
+    category,
     weight: Number(weight),
-    dimensions,
-    service,
+    length: Number(length),
+    width: Number(width),
+    height: Number(height),
+    quantity: Number(quantity),
     declaredValue: Number(declaredValue),
     insuranceSelected,
   };
   const currentQuoteSignature = JSON.stringify(currentQuoteInput);
-  const quoteIsCurrent = Boolean(quote && quoteSignature === currentQuoteSignature);
+  const quoteIsCurrent =
+    quotes.length > 0 && quoteSignature === currentQuoteSignature;
+  const quote = quotes.find((item) => item.service === service);
 
   useEffect(() => {
     fetch("/api/addresses")
@@ -207,16 +217,19 @@ export default function NewShipmentPage() {
       city: address.city,
       state: address.state,
       postalCode: address.postalCode,
-      country: address.country,
+      // Older saved addresses may hold a typed country name.
+      country: isCountryCode(address.country) ? address.country : "",
     };
 
     if (target === "sender") setSender(selected);
     else setRecipient(selected);
   };
 
-  const getQuote = async () => {
+  const getQuote = async (form: HTMLFormElement | null) => {
+    if (!form?.reportValidity()) return;
     setError("");
-    setQuote(null);
+    setQuotes([]);
+    setQuoting(true);
 
     try {
       const addressResponses = await Promise.all([
@@ -256,7 +269,11 @@ export default function NewShipmentPage() {
         throw new Error(data.error || "Unable to calculate quote");
       }
 
-      setQuote(data.quote);
+      const received: Quote[] = data.quotes;
+      setQuotes(received);
+      if (!received.some((item) => item.service === service)) {
+        setService(received[0].service);
+      }
       setQuoteSignature(currentQuoteSignature);
     } catch (quoteError) {
       setError(
@@ -264,6 +281,8 @@ export default function NewShipmentPage() {
           ? quoteError.message
           : "Unable to calculate quote"
       );
+    } finally {
+      setQuoting(false);
     }
   };
 
@@ -273,7 +292,7 @@ export default function NewShipmentPage() {
     setError("");
 
     try {
-      if (!quoteIsCurrent) {
+      if (!quoteIsCurrent || !quote) {
         throw new Error("Recalculate the quote after changing shipment details");
       }
 
@@ -300,11 +319,6 @@ export default function NewShipmentPage() {
         }
       }
 
-      const estimatedDelivery = new Date();
-      estimatedDelivery.setDate(
-        estimatedDelivery.getDate() + (quote?.estimatedDays || 5)
-      );
-
       const response = await fetch("/api/shipments", {
         method: "POST",
         headers: {
@@ -312,23 +326,17 @@ export default function NewShipmentPage() {
           "Idempotency-Key": creationKeyRef.current ??= crypto.randomUUID(),
         },
         body: JSON.stringify({
-          origin: formatAddress(sender),
-          destination: formatAddress(recipient),
-          weight: Number(weight),
-          dimensions,
+          ...currentQuoteInput,
+          service,
+          quoteToken: quote.token,
           description,
-                service,
-          declaredValue: Number(declaredValue),
           customsRequired,
-          quantity: Number(quantity),
-          insuranceSelected,
           customsDocuments: customsRequired
             ? customsDocuments
                 .split(",")
                 .map((document) => document.trim())
                 .filter(Boolean)
             : [],
-          estimatedDelivery: estimatedDelivery.toISOString(),
         }),
       });
       const data = await response.json();
@@ -423,39 +431,77 @@ export default function NewShipmentPage() {
             placeholder="Total weight in kg"
             className="px-4 py-3 border border-gray-300 dark:border-gray-700 rounded-lg"
           />
+          <select
+            required
+            aria-label="What are you sending?"
+            value={category}
+            onChange={(event) => setCategory(event.target.value)}
+            className="px-4 py-3 border border-gray-300 dark:border-gray-700 rounded-lg"
+          >
+            <option value="">What are you sending?</option>
+            {Object.entries(ITEM_CATEGORIES).map(([key, name]) => (
+              <option key={key} value={key}>
+                {name}
+              </option>
+            ))}
+          </select>
+          <div className="sm:col-span-2 grid grid-cols-3 gap-4">
+            <input
+              required
+              type="number"
+              min="0.1"
+              step="0.1"
+              value={length}
+              onChange={(event) => setLength(event.target.value)}
+              placeholder="Length (cm)"
+              aria-label="Length in cm"
+              className="min-w-0 px-4 py-3 border border-gray-300 dark:border-gray-700 rounded-lg"
+            />
+            <input
+              required
+              type="number"
+              min="0.1"
+              step="0.1"
+              value={width}
+              onChange={(event) => setWidth(event.target.value)}
+              placeholder="Width (cm)"
+              aria-label="Width in cm"
+              className="min-w-0 px-4 py-3 border border-gray-300 dark:border-gray-700 rounded-lg"
+            />
+            <input
+              required
+              type="number"
+              min="0.1"
+              step="0.1"
+              value={height}
+              onChange={(event) => setHeight(event.target.value)}
+              placeholder="Height (cm)"
+              aria-label="Height in cm"
+              className="min-w-0 px-4 py-3 border border-gray-300 dark:border-gray-700 rounded-lg"
+            />
+          </div>
           <input
             required
-            value={dimensions}
-            onChange={(event) => setDimensions(event.target.value)}
-            placeholder="Dimensions (L x W x H cm)"
-            className="px-4 py-3 border border-gray-300 dark:border-gray-700 rounded-lg"
-          />
-          <input
             type="number"
-            min="0"
+            min="0.01"
             step="0.01"
             value={declaredValue}
             onChange={(event) => setDeclaredValue(event.target.value)}
-            placeholder="Declared value"
+            placeholder="Value of the contents (USD)"
             className="px-4 py-3 border border-gray-300 dark:border-gray-700 rounded-lg"
           />
           <input
             type="number"
+            required
             min="1"
+            max="20"
             step="1"
             value={quantity}
             onChange={(event) => setQuantity(event.target.value)}
-            placeholder="Package quantity"
+            placeholder="Number of packages"
+            aria-label="Number of packages of this size"
             className="px-4 py-3 border border-gray-300 dark:border-gray-700 rounded-lg"
           />
-          <select
-            value={service}
-            onChange={(event) => setService(event.target.value)}
-            className="px-4 py-3 border border-gray-300 dark:border-gray-700 rounded-lg"
-          >
-            <option value="standard">Standard</option>
-            <option value="express">Express</option>
-          </select>
           <textarea
             value={description}
             onChange={(event) => setDescription(event.target.value)}
@@ -498,32 +544,65 @@ export default function NewShipmentPage() {
         </label>
         <button
           type="button"
-          onClick={getQuote}
+          disabled={quoting}
+          onClick={(event) => getQuote(event.currentTarget.form)}
           className="px-5 py-3 bg-primary-100 dark:bg-primary-800/40 text-primary-700 dark:text-primary-300 rounded-lg font-semibold"
         >
-          Calculate quote
+          {quoting ? "Getting prices..." : "Calculate quote"}
         </button>
       </div>
 
-      {quote && (
+      {quotes.length > 0 && (
         <div className="glass-effect p-6 rounded-2xl">
           {!quoteIsCurrent && (
             <p className="mb-3 p-3 bg-amber-50 dark:bg-amber-900/40 border border-amber-200 dark:border-amber-800 text-amber-800 dark:text-amber-200 rounded-lg">
               Shipment details changed. Recalculate this quote before creating the shipment.
             </p>
           )}
-          <p className="text-sm text-gray-500 dark:text-gray-400">Estimated quote</p>
-          <p className="text-3xl font-bold text-gray-900 dark:text-gray-100">
-            {quote.currency} {quote.total.toFixed(2)}
+          <fieldset className="grid sm:grid-cols-2 gap-4">
+            <legend className="mb-3 text-xl font-bold text-gray-900 dark:text-gray-100">
+              Choose your delivery
+            </legend>
+            {quotes.map((item) => (
+              <label
+                key={item.service}
+                className={`flex gap-3 p-4 border rounded-lg cursor-pointer ${
+                  item.service === service
+                    ? "border-primary-600 bg-primary-50 dark:border-primary-400 dark:bg-primary-900/30"
+                    : "border-gray-300 dark:border-gray-700"
+                }`}
+              >
+                <input
+                  type="radio"
+                  name="service"
+                  value={item.service}
+                  checked={item.service === service}
+                  onChange={() => setService(item.service)}
+                />
+                <span>
+                  <span className="block font-semibold text-gray-900 dark:text-gray-100">
+                    {serviceNames[item.service]}
+                  </span>
+                  <span className="block text-2xl font-bold text-gray-900 dark:text-gray-100">
+                    {item.currency} {item.total.toFixed(2)}
+                  </span>
+                  <span className="block text-sm text-gray-600 dark:text-gray-300">
+                    Estimated delivery within {item.estimatedDays}{" "}
+                    {item.estimatedDays === 1 ? "day" : "days"}
+                  </span>
+                  {item.insurance > 0 && (
+                    <span className="block text-sm text-gray-600 dark:text-gray-300">
+                      Includes {item.currency} {item.insurance.toFixed(2)} insurance
+                    </span>
+                  )}
+                </span>
+              </label>
+            ))}
+          </fieldset>
+          <p className="mt-4 text-sm text-gray-600 dark:text-gray-300">
+            This price is held for 30 minutes. Import duties and taxes are not
+            included.
           </p>
-          <p className="text-gray-600 dark:text-gray-300">
-            Estimated delivery in {quote.estimatedDays} days
-          </p>
-          <dl className="mt-4 grid sm:grid-cols-2 gap-2 text-sm text-gray-700 dark:text-gray-200">
-            <div><dt className="inline">Base:</dt> <dd className="inline">{quote.currency} {quote.base.toFixed(2)}</dd></div>
-            <div><dt className="inline">Weight:</dt> <dd className="inline">{quote.currency} {quote.weightCharge.toFixed(2)}</dd></div>
-            <div><dt className="inline">Insurance:</dt> <dd className="inline">{quote.currency} {quote.insurance.toFixed(2)}</dd></div>
-          </dl>
         </div>
       )}
 
