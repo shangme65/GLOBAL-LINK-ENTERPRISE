@@ -1,117 +1,109 @@
-"use client";
+import type { Metadata } from "next";
+import type { Session } from "next-auth";
+import { getServerSession } from "next-auth/next";
+import { authOptions } from "@/lib/auth";
+import { prisma } from "@/lib/prisma";
+import { isOwner } from "@/lib/roles";
+import AdminSetupClient from "./AdminSetupClient";
 
-import { useCallback, useEffect, useState } from "react";
-import Link from "next/link";
-import { FaShieldAlt, FaSpinner } from "react-icons/fa";
+export const dynamic = "force-dynamic";
+export const metadata: Metadata = {
+  title: "Admin Setup",
+  robots: { index: false },
+};
 
-type SetupState = "loading" | "error" | "uninitialized" | "initialized";
+const primaryLink =
+  "block bg-purple-600 hover:bg-purple-700 text-white px-6 py-2 rounded-lg font-semibold";
+const secondaryLink =
+  "block bg-gray-200 dark:bg-gray-700 hover:bg-gray-300 dark:hover:bg-gray-600 text-gray-700 dark:text-gray-200 px-6 py-2 rounded-lg font-semibold";
 
-const buttonClass =
-  "w-full px-6 py-3 bg-gradient-to-r from-primary-600 to-primary-700 text-white rounded-lg font-semibold shadow-lg hover:shadow-xl transition-all disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2";
-
-export default function SetupAdminPage() {
-  const [state, setState] = useState<SetupState>("loading");
-  const [submitting, setSubmitting] = useState(false);
-  const [error, setError] = useState("");
-
-  const checkStatus = useCallback(async () => {
-    setState("loading");
-    try {
-      const response = await fetch("/api/admin/init", { cache: "no-store" });
-      const data = await response.json();
-      if (!response.ok || typeof data.initialized !== "boolean") {
-        throw new Error("Status check failed");
-      }
-      setState(data.initialized ? "initialized" : "uninitialized");
-    } catch {
-      setState("error");
-    }
-  }, []);
-
-  useEffect(() => {
-    checkStatus();
-  }, [checkStatus]);
-
-  const initialize = async () => {
-    setSubmitting(true);
-    setError("");
-    try {
-      const response = await fetch("/api/admin/init", { method: "POST" });
-      // 409 means another request finished setup first.
-      if (response.ok || response.status === 409) {
-        setState("initialized");
-        return;
-      }
-      const data = await response.json();
-      setError(data.error || "Admin setup could not be completed.");
-    } catch {
-      setError("Admin setup could not be completed. Please try again.");
-    } finally {
-      setSubmitting(false);
-    }
-  };
-
+function Notice({
+  title,
+  tone,
+  message,
+  children,
+}: {
+  title: string;
+  tone: string;
+  message: string;
+  children: React.ReactNode;
+}) {
   return (
-    <main className="min-h-screen flex items-center justify-center px-4 py-12">
-      <div className="max-w-md w-full glass-effect p-8 rounded-2xl text-center">
-        <FaShieldAlt className="w-16 h-16 text-primary-600 dark:text-primary-300 mx-auto mb-4" />
-        <h1 className="text-3xl font-bold gradient-text mb-6">Admin Setup</h1>
-
-        <div aria-live="polite">
-          {state === "loading" && (
-            <FaSpinner
-              aria-label="Checking admin status"
-              className="w-8 h-8 text-primary-600 dark:text-primary-300 animate-spin mx-auto"
-            />
-          )}
-
-          {state === "error" && (
-            <>
-              <p className="text-gray-600 dark:text-gray-300 mb-6">
-                We couldn&apos;t check the admin status.
-              </p>
-              <button type="button" onClick={checkStatus} className={buttonClass}>
-                Try again
-              </button>
-            </>
-          )}
-
-          {state === "uninitialized" && (
-            <>
-              {error && (
-                <p className="p-4 mb-4 bg-red-50 dark:bg-red-900/40 text-red-700 dark:text-red-300 rounded-lg text-sm">
-                  {error}
-                </p>
-              )}
-              <button
-                type="button"
-                onClick={initialize}
-                disabled={submitting}
-                className={buttonClass}
-              >
-                {submitting && <FaSpinner className="animate-spin" />}
-                {submitting ? "Initializing..." : "Initialize Admin"}
-              </button>
-            </>
-          )}
-
-          {state === "initialized" && (
-            <Link
-              href="/auth/login?callbackUrl=/admin/dashboard"
-              className={buttonClass}
-            >
-              Login as Admin
-            </Link>
-          )}
-        </div>
-
-        <Link
-          href="/"
-          className="inline-block mt-6 text-primary-600 dark:text-primary-300 hover:text-primary-700 dark:hover:text-primary-300 font-semibold text-sm"
-        >
-          ← Back to Home
-        </Link>
+    <main className="min-h-screen bg-gradient-to-br from-purple-50 via-purple-100 to-pink-50 dark:from-slate-900 dark:via-purple-900 dark:to-slate-900 flex items-center justify-center p-4">
+      <div className="max-w-md w-full bg-white dark:bg-gray-800 rounded-lg shadow-2xl p-8 text-center">
+        <h1 className={`text-2xl font-bold mb-4 ${tone}`}>{title}</h1>
+        <p className="text-gray-600 dark:text-gray-300 mb-6">{message}</p>
+        <div className="space-y-3">{children}</div>
       </div>
     </main>
   );
+}
+
+const red = "text-red-600 dark:text-red-400";
+
+export default async function AdminSetupPage() {
+  let adminExists: boolean;
+  let session: Session | null;
+  try {
+    const [admin, currentSession] = await Promise.all([
+      prisma.user.findFirst({
+        where: { role: "ADMIN" },
+        select: { id: true },
+      }),
+      getServerSession(authOptions),
+    ]);
+    adminExists = Boolean(admin);
+    session = currentSession;
+  } catch (error) {
+    console.error("Admin setup status check failed:", error);
+    return (
+      <Notice
+        title="Database Connection Issue"
+        tone="text-amber-600 dark:text-amber-400"
+        message="Unable to connect to the database. This may be a temporary issue."
+      >
+        <a href="/setup-admin" className={primaryLink}>
+          Try Again
+        </a>
+      </Notice>
+    );
+  }
+
+  // Once an admin exists, only the admin can use this page.
+  if (adminExists && !session) {
+    return (
+      <Notice
+        title="Access Denied"
+        tone={red}
+        message="Admin already exists. You must be logged in as an admin to access this page."
+      >
+        <a
+          href="/auth/login?callbackUrl=/admin/dashboard"
+          className={primaryLink}
+        >
+          Login as Admin
+        </a>
+        <a href="/" className={secondaryLink}>
+          Go to Home
+        </a>
+      </Notice>
+    );
+  }
+
+  const isAdmin = isOwner(session?.user.role);
+  if (adminExists && !isAdmin) {
+    return (
+      <Notice
+        title="Access Denied"
+        tone={red}
+        message="You must be an admin to access this page."
+      >
+        <a href="/" className={primaryLink}>
+          Go to Home
+        </a>
+      </Notice>
+    );
+  }
+
+  return <AdminSetupClient isAdmin={isAdmin} />;
 }

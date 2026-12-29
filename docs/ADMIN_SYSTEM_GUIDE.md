@@ -25,10 +25,18 @@ Roles are defined in `src/lib/roles.ts`.
    optionally `ORIGIN_ADMIN_NAME` in the environment. Use an email address that
    is not already registered on the site.
 2. Open `/setup-admin` and press **Initialize Admin**.
-3. Press **Login as Admin** and sign in with those credentials.
+3. You are taken to the login page. Sign in with those credentials.
 
-Once an admin exists, the page only offers the login button. It never shows
-configuration details; if setup fails, the reason is in the server logs.
+Once an admin exists, only the logged-in owner can use `/setup-admin`. Everyone
+else sees "Access Denied". The owner can:
+
+- **Initialize Admin:** update their password and name from the environment. If
+  `ORIGIN_ADMIN_EMAIL` changed, a new origin admin is created and must log in.
+  The old one stays an owner until it is demoted or deleted on `/staffs`.
+- **Remove Origin Admin:** permanently delete the origin admin and its records,
+  then run setup again.
+
+The password is never sent to the browser.
 
 ## Add staff
 
@@ -41,7 +49,7 @@ entries. This cannot be undone.
 
 ## Pages
 
-- `/setup-admin`: first-time owner setup (public)
+- `/setup-admin`: first-time setup (public), then owner only
 - `/staffs`: staff management (owner and moderators)
 - `/admin/dashboard`: staff dashboard (all staff)
 
