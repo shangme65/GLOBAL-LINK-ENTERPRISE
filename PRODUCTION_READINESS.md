@@ -52,11 +52,16 @@ payment mutation.
 ## Deployment
 
 1. Set all variables in the Vercel project.
-2. Use the production database connection string.
-3. Run `npx prisma db push` only for an intentionally unmanaged development database.
-4. For a migration-managed production database, create and apply a Prisma migration before deployment.
-5. Deploy from the `main` branch.
-6. Confirm `/api/health` returns `200` and `status: "ready"`.
+2. Add both `globallinkenterprise.online` and `www.globallinkenterprise.online`
+   in the Vercel project's Domains settings, configure DNS with Vercel's
+   records, and make `www` primary.
+3. Set `NEXTAUTH_URL` and `NEXT_PUBLIC_APP_URL` to
+   `https://www.globallinkenterprise.online`.
+4. Use the production database connection string.
+5. Run `npx prisma db push` only for an intentionally unmanaged development database.
+6. For a migration-managed production database, create and apply a Prisma migration before deployment.
+7. Deploy from the `main` branch.
+8. Confirm `/api/health` returns `200` and `status: "ready"`.
 
 ## Smoke Test
 

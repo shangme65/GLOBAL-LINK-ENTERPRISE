@@ -27,6 +27,8 @@ Do not launch when any of these are unresolved:
 4. Confirm Stripe and carrier webhook endpoint URLs and signing secrets.
 5. Verify the application domain, `NEXTAUTH_URL`, and
    `NEXT_PUBLIC_APP_URL` match exactly.
+   Production URLs should use `https://www.globallinkenterprise.online`; confirm
+   both apex and `www` are verified and HTTPS is active in Vercel.
 6. Confirm database backup retention and restore ownership are documented.
 
 ## Monitoring and alerting

@@ -343,7 +343,7 @@ Consider adding these features:
 Ensure production `.env` has:
 ```env
 DATABASE_URL="your-production-db-url"
-NEXTAUTH_URL="https://yourdomain.com"
+NEXTAUTH_URL="https://www.globallinkenterprise.online"
 NEXTAUTH_SECRET="generate-with-openssl-rand-base64-32"
 ```
 

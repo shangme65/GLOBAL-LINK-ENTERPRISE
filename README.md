@@ -62,12 +62,12 @@ Copy `.env.example` to `.env` and update with your values:
 DATABASE_URL="postgresql://username:password@host:port/database?sslmode=require"
 
 # NextAuth - Generate secret: openssl rand -base64 32
-NEXTAUTH_URL=https://your-app.vercel.app
+NEXTAUTH_URL=https://www.globallinkenterprise.online
 NEXTAUTH_SECRET=your-generated-secret-key
 
 # App Configuration
 NEXT_PUBLIC_APP_NAME=Global Link Enterprise
-NEXT_PUBLIC_APP_URL=https://your-app.vercel.app
+NEXT_PUBLIC_APP_URL=https://www.globallinkenterprise.online
 ```
 
 ### 4. Initialize Database
@@ -265,15 +265,18 @@ npx prisma studio
    - Go to [Vercel](https://vercel.com)
    - Click "New Project"
    - Import your GitHub repository
+   - Add both `globallinkenterprise.online` and
+     `www.globallinkenterprise.online` under Project Settings → Domains,
+     configure DNS using Vercel's records, and make the `www` domain primary.
 
 3. **Configure environment variables**
    Add these in Vercel Project Settings → Environment Variables:
    ```env
    DATABASE_URL="postgresql://user:password@host:port/database?sslmode=require"
-   NEXTAUTH_URL="https://your-app.vercel.app"
+   NEXTAUTH_URL="https://www.globallinkenterprise.online"
    NEXTAUTH_SECRET="your-generated-secret-key"
    NEXT_PUBLIC_APP_NAME="Global Link Enterprise"
-   NEXT_PUBLIC_APP_URL="https://your-app.vercel.app"
+   NEXT_PUBLIC_APP_URL="https://www.globallinkenterprise.online"
    ```
    
    > 💡 **Tip**: Generate a secure secret: `openssl rand -base64 32`
@@ -303,10 +306,10 @@ npx prisma studio
 
 ```env
 DATABASE_URL="postgresql://user:password@host:port/database?sslmode=require"
-NEXTAUTH_URL="https://yourdomain.com"
+NEXTAUTH_URL="https://www.globallinkenterprise.online"
 NEXTAUTH_SECRET="your-production-secret-key"
 NEXT_PUBLIC_APP_NAME="Global Link Enterprise"
-NEXT_PUBLIC_APP_URL="https://yourdomain.com"
+NEXT_PUBLIC_APP_URL="https://www.globallinkenterprise.online"
 ```
 
 ## 📊 Features Overview
