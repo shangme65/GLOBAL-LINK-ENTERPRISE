@@ -5,6 +5,7 @@ import { authOptions } from "@/lib/auth";
 import { getCarrierProvider } from "@/lib/carriers";
 import { retryCarrierOperation } from "@/lib/carriers";
 import { prisma } from "@/lib/prisma";
+import { isManager } from "@/lib/roles";
 import {
   getApiRequestId,
   reportApiError,
@@ -45,7 +46,7 @@ export async function POST(
     }
 
     if (
-      session.user.role !== "ADMIN" &&
+      !isManager(session.user.role) &&
       shipment.userId !== session.user.id
     ) {
       return NextResponse.json({ error: "Forbidden" }, { status: 403 });

@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { requireStaffRole } from "@/lib/admin";
 import { prisma } from "@/lib/prisma";
+import { STAFF_ROLES } from "@/lib/roles";
 
 function csvCell(value: unknown) {
   let text = value == null ? "" : String(value);
@@ -19,7 +20,7 @@ function csvResponse(filename: string, rows: unknown[][]) {
 }
 
 export async function GET(request: Request) {
-  const authorization = await requireStaffRole(["ADMIN", "OPERATIONS"]);
+  const authorization = await requireStaffRole(STAFF_ROLES);
 
   if (authorization.status !== 200) {
     return NextResponse.json(

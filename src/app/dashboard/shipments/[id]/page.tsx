@@ -237,12 +237,12 @@ export default function ShipmentDetailPage() {
   };
 
   if (loading) {
-    return <p className="text-gray-600">Loading shipment...</p>;
+    return <p className="text-gray-600 dark:text-gray-300">Loading shipment...</p>;
   }
 
   if (error || !shipment) {
     return (
-      <div className="p-4 bg-red-50 border border-red-200 text-red-700 rounded-lg">
+      <div className="p-4 bg-red-50 dark:bg-red-900/40 border border-red-200 dark:border-red-800 text-red-700 dark:text-red-300 rounded-lg">
         {error || "Shipment not found"}
       </div>
     );
@@ -252,7 +252,7 @@ export default function ShipmentDetailPage() {
     <div className="space-y-6">
       <Link
         href="/dashboard/shipments"
-        className="text-primary-600 font-semibold"
+        className="text-primary-600 dark:text-primary-300 font-semibold"
       >
         Back to shipments
       </Link>
@@ -260,53 +260,53 @@ export default function ShipmentDetailPage() {
       <div className="glass-effect p-6 rounded-2xl">
         <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 mb-6">
           <div>
-            <p className="text-sm text-gray-500">Tracking number</p>
-            <h1 className="text-3xl font-bold text-gray-900">
+            <p className="text-sm text-gray-500 dark:text-gray-400">Tracking number</p>
+            <h1 className="text-3xl font-bold text-gray-900 dark:text-gray-100">
               {shipment.trackingNumber}
             </h1>
           </div>
-          <span className="px-4 py-2 rounded-full bg-primary-100 text-primary-700 font-semibold self-start">
+          <span className="px-4 py-2 rounded-full bg-primary-100 dark:bg-primary-800/40 text-primary-700 dark:text-primary-300 font-semibold self-start">
             {statusLabels[shipment.status]}
           </span>
         </div>
 
         <dl className="grid sm:grid-cols-2 gap-4">
           <div>
-            <dt className="text-sm text-gray-500">Origin</dt>
+            <dt className="text-sm text-gray-500 dark:text-gray-400">Origin</dt>
             <dd className="font-semibold">{shipment.origin}</dd>
           </div>
           <div>
-            <dt className="text-sm text-gray-500">Destination</dt>
+            <dt className="text-sm text-gray-500 dark:text-gray-400">Destination</dt>
             <dd className="font-semibold">{shipment.destination}</dd>
           </div>
           <div>
-            <dt className="text-sm text-gray-500">Weight</dt>
+            <dt className="text-sm text-gray-500 dark:text-gray-400">Weight</dt>
             <dd className="font-semibold">{shipment.weight} kg</dd>
           </div>
           <div>
-            <dt className="text-sm text-gray-500">Dimensions</dt>
+            <dt className="text-sm text-gray-500 dark:text-gray-400">Dimensions</dt>
             <dd className="font-semibold">{shipment.dimensions}</dd>
           </div>
           <div>
-            <dt className="text-sm text-gray-500">Carrier</dt>
+            <dt className="text-sm text-gray-500 dark:text-gray-400">Carrier</dt>
             <dd className="font-semibold">{shipment.carrier}</dd>
           </div>
           <div>
-            <dt className="text-sm text-gray-500">Service</dt>
+            <dt className="text-sm text-gray-500 dark:text-gray-400">Service</dt>
             <dd className="font-semibold">{shipment.service}</dd>
           </div>
         </dl>
       </div>
 
       <div className="glass-effect p-6 rounded-2xl space-y-4">
-        <h2 className="text-xl font-bold text-gray-900">Carrier actions</h2>
+        <h2 className="text-xl font-bold text-gray-900 dark:text-gray-100">Carrier actions</h2>
         {error && (
-          <p className="p-4 bg-red-50 border border-red-200 text-red-700 rounded-lg">
+          <p className="p-4 bg-red-50 dark:bg-red-900/40 border border-red-200 dark:border-red-800 text-red-700 dark:text-red-300 rounded-lg">
             {error}
           </p>
         )}
         {actionMessage && (
-          <p className="p-4 bg-green-50 border border-green-200 text-green-700 rounded-lg">
+          <p className="p-4 bg-green-50 dark:bg-green-900/40 border border-green-200 dark:border-green-800 text-green-700 dark:text-green-300 rounded-lg">
             {actionMessage}
           </p>
         )}
@@ -322,7 +322,7 @@ export default function ShipmentDetailPage() {
             <button
               type="button"
               onClick={downloadLabel}
-              className="px-5 py-3 bg-primary-100 text-primary-700 rounded-lg font-semibold"
+              className="px-5 py-3 bg-primary-100 dark:bg-primary-800/40 text-primary-700 dark:text-primary-300 rounded-lg font-semibold"
             >
               Download label
             </button>
@@ -332,7 +332,7 @@ export default function ShipmentDetailPage() {
               <button
                 type="button"
                 onClick={cancelShipment}
-                className="px-5 py-3 bg-red-100 text-red-700 rounded-lg font-semibold"
+                className="px-5 py-3 bg-red-100 dark:bg-red-900/40 text-red-700 dark:text-red-300 rounded-lg font-semibold"
               >
                 Cancel shipment
               </button>
@@ -340,17 +340,17 @@ export default function ShipmentDetailPage() {
         </div>
 
         <div className="glass-effect p-6 rounded-2xl space-y-4">
-          <h2 className="text-xl font-bold text-gray-900">Payment</h2>
+          <h2 className="text-xl font-bold text-gray-900 dark:text-gray-100">Payment</h2>
           {shipment.payment?.status === "paid" ? (
             <div className="space-y-3">
-              <p className="text-green-700 font-semibold">
+              <p className="text-green-700 dark:text-green-300 font-semibold">
                 Paid {(shipment.payment.amount / 100).toFixed(2)}{" "}
                 {shipment.payment.currency.toUpperCase()}
               </p>
               {shipment.payment.receiptUrl && (
                 <a
                   href={shipment.payment.receiptUrl}
-                  className="inline-block px-5 py-3 bg-primary-100 text-primary-700 rounded-lg font-semibold"
+                  className="inline-block px-5 py-3 bg-primary-100 dark:bg-primary-800/40 text-primary-700 dark:text-primary-300 rounded-lg font-semibold"
                 >
                   Download receipt
                 </a>
@@ -368,11 +368,11 @@ export default function ShipmentDetailPage() {
         </div>
 
         <div className="glass-effect p-6 rounded-2xl space-y-4">
-          <h2 className="text-xl font-bold text-gray-900">Submit a claim</h2>
+          <h2 className="text-xl font-bold text-gray-900 dark:text-gray-100">Submit a claim</h2>
           <select
             value={claimType}
             onChange={(event) => setClaimType(event.target.value)}
-            className="w-full px-4 py-3 border border-gray-300 rounded-lg"
+            className="w-full px-4 py-3 border border-gray-300 dark:border-gray-700 rounded-lg"
           >
             <option value="damaged">Damaged shipment</option>
             <option value="lost">Lost shipment</option>
@@ -384,7 +384,7 @@ export default function ShipmentDetailPage() {
             onChange={(event) => setClaimDescription(event.target.value)}
             placeholder="Describe the issue in at least 10 characters"
             rows={4}
-            className="w-full px-4 py-3 border border-gray-300 rounded-lg"
+            className="w-full px-4 py-3 border border-gray-300 dark:border-gray-700 rounded-lg"
           />
           <button
             type="button"
@@ -396,18 +396,18 @@ export default function ShipmentDetailPage() {
           </button>
         </div>
 
-        <div className="grid sm:grid-cols-2 gap-4 pt-4 border-t border-gray-200">
+        <div className="grid sm:grid-cols-2 gap-4 pt-4 border-t border-gray-200 dark:border-gray-700">
           <input
             type="date"
             required
             value={pickupDate}
             onChange={(event) => setPickupDate(event.target.value)}
-            className="px-4 py-3 border border-gray-300 rounded-lg"
+            className="px-4 py-3 border border-gray-300 dark:border-gray-700 rounded-lg"
           />
           <select
             value={pickupWindow}
             onChange={(event) => setPickupWindow(event.target.value)}
-            className="px-4 py-3 border border-gray-300 rounded-lg"
+            className="px-4 py-3 border border-gray-300 dark:border-gray-700 rounded-lg"
           >
             <option value="09:00-12:00">09:00-12:00</option>
             <option value="12:00-17:00">12:00-17:00</option>
@@ -425,7 +425,7 @@ export default function ShipmentDetailPage() {
       </div>
 
       <div className="glass-effect p-6 rounded-2xl">
-        <h2 className="text-2xl font-bold text-gray-900 mb-6">
+        <h2 className="text-2xl font-bold text-gray-900 dark:text-gray-100 mb-6">
           Tracking history
         </h2>
         <div>
@@ -434,17 +434,17 @@ export default function ShipmentDetailPage() {
               <div className="flex flex-col items-center">
                 <div className="w-4 h-4 rounded-full bg-primary-600 mt-1" />
                 {index < shipment.trackingHistory.length - 1 && (
-                  <div className="w-px flex-1 bg-gray-300" />
+                  <div className="w-px flex-1 bg-gray-300 dark:bg-gray-600" />
                 )}
               </div>
               <div className="pb-6">
-                <p className="font-semibold text-gray-900">
+                <p className="font-semibold text-gray-900 dark:text-gray-100">
                   {statusLabels[event.status]}
                 </p>
-                <p className="text-sm text-gray-600">
+                <p className="text-sm text-gray-600 dark:text-gray-300">
                   {event.location} · {event.description}
                 </p>
-                <p className="text-xs text-gray-500 mt-1">
+                <p className="text-xs text-gray-500 dark:text-gray-400 mt-1">
                   {new Date(event.timestamp).toLocaleString()}
                 </p>
               </div>

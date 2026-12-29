@@ -49,18 +49,18 @@ export default function AdminClaimsPage() {
   };
 
   return (
-    <main className="min-h-screen bg-gray-50 p-6">
+    <main className="min-h-screen bg-gray-50 dark:bg-gray-950 p-6">
       <div className="max-w-5xl mx-auto space-y-6">
-        <Link href="/admin/dashboard" className="text-primary-600">
+        <Link href="/admin/dashboard" className="text-primary-600 dark:text-primary-300">
           Back to admin dashboard
         </Link>
         <h1 className="text-3xl font-bold gradient-text">Manage Claims</h1>
-        {error && <p className="p-4 bg-red-50 text-red-700 rounded-lg">{error}</p>}
+        {error && <p className="p-4 bg-red-50 dark:bg-red-900/40 text-red-700 dark:text-red-300 rounded-lg">{error}</p>}
         {claims.map((claim) => (
           <div key={claim.id} className="glass-effect p-6 rounded-2xl">
             <p className="font-bold">{claim.shipment.trackingNumber}</p>
-            <p className="text-sm text-gray-500">{claim.type}</p>
-            <p className="my-3 text-gray-700">{claim.description}</p>
+            <p className="text-sm text-gray-500 dark:text-gray-400">{claim.type}</p>
+            <p className="my-3 text-gray-700 dark:text-gray-200">{claim.description}</p>
             <select
               value={claim.status}
               onChange={(event) => {
@@ -81,7 +81,7 @@ export default function AdminClaimsPage() {
                 }
                 update(claim, status, resolution?.trim());
               }}
-              className="px-4 py-3 border border-gray-300 rounded-lg"
+              className="px-4 py-3 border border-gray-300 dark:border-gray-700 rounded-lg"
             >
               <option value={claim.status}>{claim.status}</option>
               {(claim.status === "submitted"
@@ -98,7 +98,7 @@ export default function AdminClaimsPage() {
               ))}
             </select>
             {claim.resolution && (
-              <p className="mt-3 text-sm text-gray-600">
+              <p className="mt-3 text-sm text-gray-600 dark:text-gray-300">
                 Resolution: {claim.resolution}
               </p>
             )}

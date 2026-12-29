@@ -7,6 +7,24 @@ import Link from "next/link";
 import { motion } from "framer-motion";
 import { FaEnvelope, FaLock, FaGlobe } from "react-icons/fa";
 
+// Only follow callbackUrl within this site.
+function getRedirectPath() {
+  const fallback = "/dashboard";
+  const callbackUrl = new URLSearchParams(window.location.search).get(
+    "callbackUrl"
+  );
+  if (!callbackUrl) return fallback;
+
+  try {
+    const url = new URL(callbackUrl, window.location.origin);
+    return url.origin === window.location.origin
+      ? `${url.pathname}${url.search}`
+      : fallback;
+  } catch {
+    return fallback;
+  }
+}
+
 export default function LoginPage() {
   const router = useRouter();
   const [formData, setFormData] = useState({
@@ -31,7 +49,7 @@ export default function LoginPage() {
       if (result?.error) {
         setError("Invalid credentials. Please try again.");
       } else {
-        router.push("/dashboard");
+        router.push(getRedirectPath());
         router.refresh();
       }
     } catch (err) {
@@ -55,10 +73,10 @@ export default function LoginPage() {
             transition={{ type: "spring", duration: 0.5 }}
             className="inline-block"
           >
-            <FaGlobe className="w-16 h-16 text-primary-600 mx-auto mb-4" />
+            <FaGlobe className="w-16 h-16 text-primary-600 dark:text-primary-300 mx-auto mb-4" />
           </motion.div>
           <h1 className="text-3xl font-bold gradient-text mb-2">Welcome Back</h1>
-          <p className="text-gray-600">Sign in to your account</p>
+          <p className="text-gray-600 dark:text-gray-300">Sign in to your account</p>
         </div>
 
         <motion.div
@@ -72,18 +90,18 @@ export default function LoginPage() {
               <motion.div
                 initial={{ opacity: 0, x: -20 }}
                 animate={{ opacity: 1, x: 0 }}
-                className="bg-red-50 border border-red-200 text-red-700 px-4 py-3 rounded-lg"
+                className="bg-red-50 dark:bg-red-900/40 border border-red-200 dark:border-red-800 text-red-700 dark:text-red-300 px-4 py-3 rounded-lg"
               >
                 {error}
               </motion.div>
             )}
 
             <div>
-              <label className="block text-sm font-medium text-gray-700 mb-2">
+              <label className="block text-sm font-medium text-gray-700 dark:text-gray-200 mb-2">
                 Email Address
               </label>
               <div className="relative">
-                <FaEnvelope className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400" />
+                <FaEnvelope className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400 dark:text-gray-400" />
                 <input
                   type="email"
                   required
@@ -91,18 +109,18 @@ export default function LoginPage() {
                   onChange={(e) =>
                     setFormData({ ...formData, email: e.target.value })
                   }
-                  className="w-full pl-10 pr-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-transparent transition-all"
+                  className="w-full pl-10 pr-4 py-3 border border-gray-300 dark:border-gray-700 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-transparent transition-all"
                   placeholder="you@example.com"
                 />
               </div>
             </div>
 
             <div>
-              <label className="block text-sm font-medium text-gray-700 mb-2">
+              <label className="block text-sm font-medium text-gray-700 dark:text-gray-200 mb-2">
                 Password
               </label>
               <div className="relative">
-                <FaLock className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400" />
+                <FaLock className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400 dark:text-gray-400" />
                 <input
                   type="password"
                   required
@@ -110,7 +128,7 @@ export default function LoginPage() {
                   onChange={(e) =>
                     setFormData({ ...formData, password: e.target.value })
                   }
-                  className="w-full pl-10 pr-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-transparent transition-all"
+                  className="w-full pl-10 pr-4 py-3 border border-gray-300 dark:border-gray-700 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-transparent transition-all"
                   placeholder="••••••••"
                 />
               </div>
@@ -128,11 +146,11 @@ export default function LoginPage() {
           </form>
 
           <div className="mt-6 text-center">
-            <p className="text-gray-600">
+            <p className="text-gray-600 dark:text-gray-300">
               Don&apos;t have an account?{" "}
               <Link
                 href="/auth/register"
-                className="text-primary-600 hover:text-primary-700 font-semibold"
+                className="text-primary-600 dark:text-primary-300 hover:text-primary-700 dark:hover:text-primary-300 font-semibold"
               >
                 Sign up
               </Link>
@@ -148,7 +166,7 @@ export default function LoginPage() {
         >
           <Link
             href="/"
-            className="text-gray-600 hover:text-primary-600 transition-colors"
+            className="text-gray-600 dark:text-gray-300 hover:text-primary-600 dark:hover:text-primary-300 transition-colors"
           >
             ← Back to Home
           </Link>

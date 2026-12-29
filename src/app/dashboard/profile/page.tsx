@@ -97,7 +97,7 @@ export default function ProfilePage() {
       </motion.div>
 
       {error && (
-        <p className="p-4 bg-red-50 border border-red-200 text-red-700 rounded-lg">
+        <p className="p-4 bg-red-50 dark:bg-red-900/40 border border-red-200 dark:border-red-800 text-red-700 dark:text-red-300 rounded-lg">
           {error}
         </p>
       )}
@@ -112,10 +112,10 @@ export default function ProfilePage() {
         <div className="w-32 h-32 rounded-full bg-gradient-to-br from-primary-500 to-secondary-500 flex items-center justify-center text-white text-5xl font-bold mx-auto mb-4">
           {session?.user?.name?.charAt(0).toUpperCase()}
         </div>
-        <h2 className="text-2xl font-bold text-gray-800 mb-1">
+        <h2 className="text-2xl font-bold text-gray-800 dark:text-gray-100 mb-1">
           {session?.user?.name}
         </h2>
-        <p className="text-gray-600">{session?.user?.email}</p>
+        <p className="text-gray-600 dark:text-gray-300">{session?.user?.email}</p>
       </motion.div>
 
       {/* Profile Information */}
@@ -125,16 +125,16 @@ export default function ProfilePage() {
         transition={{ delay: 0.2 }}
         className="glass-effect p-8 rounded-2xl"
       >
-        <h3 className="text-xl font-bold text-gray-800 mb-6">
+        <h3 className="text-xl font-bold text-gray-800 dark:text-gray-100 mb-6">
           Personal Information
         </h3>
         <div className="grid md:grid-cols-2 gap-6">
           <div>
-            <label className="block text-sm font-medium text-gray-700 mb-2">
+            <label className="block text-sm font-medium text-gray-700 dark:text-gray-200 mb-2">
               Full Name
             </label>
             <div className="relative">
-              <FaUser className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400" />
+              <FaUser className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400 dark:text-gray-400" />
               <input
                 type="text"
                 value={formData.name}
@@ -142,7 +142,7 @@ export default function ProfilePage() {
                   setFormData({ ...formData, name: e.target.value })
                 }
                 disabled={!editing}
-                className="w-full pl-10 pr-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-transparent disabled:bg-gray-100"
+                className="w-full pl-10 pr-4 py-3 border border-gray-300 dark:border-gray-700 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-transparent disabled:bg-gray-100"
               />
             </div>
           </div>
@@ -179,11 +179,11 @@ export default function ProfilePage() {
           </div>
 
           <div>
-            <label className="block text-sm font-medium text-gray-700 mb-2">
+            <label className="block text-sm font-medium text-gray-700 dark:text-gray-200 mb-2">
               Email Address
             </label>
             <div className="relative">
-              <FaEnvelope className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400" />
+              <FaEnvelope className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400 dark:text-gray-400" />
               <input
                 type="email"
                 value={formData.email}
@@ -191,17 +191,17 @@ export default function ProfilePage() {
                   setFormData({ ...formData, email: e.target.value })
                 }
                 disabled={!editing}
-                className="w-full pl-10 pr-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-transparent disabled:bg-gray-100"
+                className="w-full pl-10 pr-4 py-3 border border-gray-300 dark:border-gray-700 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-transparent disabled:bg-gray-100"
               />
             </div>
           </div>
 
           <div>
-            <label className="block text-sm font-medium text-gray-700 mb-2">
+            <label className="block text-sm font-medium text-gray-700 dark:text-gray-200 mb-2">
               Company
             </label>
             <div className="relative">
-              <FaBuilding className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400" />
+              <FaBuilding className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400 dark:text-gray-400" />
               <input
                 type="text"
                 value={formData.company}
@@ -209,17 +209,17 @@ export default function ProfilePage() {
                   setFormData({ ...formData, company: e.target.value })
                 }
                 disabled={!editing}
-                className="w-full pl-10 pr-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-transparent disabled:bg-gray-100"
+                className="w-full pl-10 pr-4 py-3 border border-gray-300 dark:border-gray-700 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-transparent disabled:bg-gray-100"
               />
             </div>
           </div>
 
           <div>
-            <label className="block text-sm font-medium text-gray-700 mb-2">
+            <label className="block text-sm font-medium text-gray-700 dark:text-gray-200 mb-2">
               Phone Number
             </label>
             <div className="relative">
-              <FaPhone className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400" />
+              <FaPhone className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400 dark:text-gray-400" />
               <input
                 type="tel"
                 value={formData.phone}
@@ -227,17 +227,17 @@ export default function ProfilePage() {
                   setFormData({ ...formData, phone: e.target.value })
                 }
                 disabled={!editing}
-                className="w-full pl-10 pr-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-transparent disabled:bg-gray-100"
+                className="w-full pl-10 pr-4 py-3 border border-gray-300 dark:border-gray-700 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-transparent disabled:bg-gray-100"
               />
             </div>
           </div>
 
           <div className="md:col-span-2">
-            <label className="block text-sm font-medium text-gray-700 mb-2">
+            <label className="block text-sm font-medium text-gray-700 dark:text-gray-200 mb-2">
               Address
             </label>
             <div className="relative">
-              <FaMapMarkerAlt className="absolute left-3 top-4 text-gray-400" />
+              <FaMapMarkerAlt className="absolute left-3 top-4 text-gray-400 dark:text-gray-400" />
               <textarea
                 value={formData.address}
                 onChange={(e) =>
@@ -245,7 +245,7 @@ export default function ProfilePage() {
                 }
                 disabled={!editing}
                 rows={3}
-                className="w-full pl-10 pr-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-transparent disabled:bg-gray-100"
+                className="w-full pl-10 pr-4 py-3 border border-gray-300 dark:border-gray-700 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-transparent disabled:bg-gray-100"
               />
             </div>
           </div>
@@ -261,15 +261,15 @@ export default function ProfilePage() {
       >
         <div className="glass-effect p-6 rounded-2xl text-center">
           <div className="text-3xl font-bold gradient-text mb-2">142</div>
-          <p className="text-gray-600">Total Shipments</p>
+          <p className="text-gray-600 dark:text-gray-300">Total Shipments</p>
         </div>
         <div className="glass-effect p-6 rounded-2xl text-center">
           <div className="text-3xl font-bold gradient-text mb-2">24</div>
-          <p className="text-gray-600">Active Shipments</p>
+          <p className="text-gray-600 dark:text-gray-300">Active Shipments</p>
         </div>
         <div className="glass-effect p-6 rounded-2xl text-center">
           <div className="text-3xl font-bold gradient-text mb-2">98.5%</div>
-          <p className="text-gray-600">Success Rate</p>
+          <p className="text-gray-600 dark:text-gray-300">Success Rate</p>
         </div>
       </motion.div>
     </div>

@@ -1,7 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import "./globals.css";
 import { AuthProvider } from "@/components/providers/AuthProvider";
-import { ThemeProvider } from "@/components/providers/ThemeProvider";
 import { PwaInstall } from "@/components/PwaInstall";
 import { LocaleDocument } from "@/components/LocaleDocument";
 
@@ -30,15 +29,13 @@ export default function RootLayout({
         >
           Skip to main content
         </a>
-        <ThemeProvider>
-          <AuthProvider>
-            <LocaleDocument />
-            <div id="main-content" tabIndex={-1}>
-              {children}
-            </div>
-            <PwaInstall />
-          </AuthProvider>
-        </ThemeProvider>
+        <AuthProvider>
+          <LocaleDocument />
+          <div id="main-content" tabIndex={-1}>
+            {children}
+          </div>
+          <PwaInstall />
+        </AuthProvider>
       </body>
     </html>
   );

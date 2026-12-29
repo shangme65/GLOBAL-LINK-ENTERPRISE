@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { z } from "zod";
 import { requireStaffRole, recordAudit } from "@/lib/admin";
 import { prisma } from "@/lib/prisma";
+import { STAFF_ROLES } from "@/lib/roles";
 import {
   canTransitionShipmentStatus,
   shipmentStatuses,
@@ -18,11 +19,7 @@ const updateSchema = z.object({
 });
 
 export async function GET() {
-  const authorization = await requireStaffRole([
-    "ADMIN",
-    "OPERATIONS",
-    "SUPPORT",
-  ]);
+  const authorization = await requireStaffRole(STAFF_ROLES);
 
   if (authorization.status !== 200) {
     return NextResponse.json(
@@ -57,7 +54,7 @@ export async function GET() {
 }
 
 export async function PATCH(request: Request) {
-  const authorization = await requireStaffRole(["ADMIN", "OPERATIONS"]);
+  const authorization = await requireStaffRole(STAFF_ROLES);
 
   if (authorization.status !== 200) {
     return NextResponse.json(

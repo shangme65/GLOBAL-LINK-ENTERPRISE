@@ -2,6 +2,7 @@ import { getServerSession } from "next-auth/next";
 import { NextResponse } from "next/server";
 import { authOptions } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
+import { isManager } from "@/lib/roles";
 
 export async function GET() {
   const session = await getServerSession(authOptions);
@@ -13,7 +14,7 @@ export async function GET() {
   try {
     const payments = await prisma.payment.findMany({
       where: {
-        ...(session.user.role === "ADMIN" ? {} : { userId: session.user.id }),
+        ...(isManager(session.user.role) ? {} : { userId: session.user.id }),
       },
       include: {
         shipment: {

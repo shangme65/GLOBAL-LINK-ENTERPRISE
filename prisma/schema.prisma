@@ -11,9 +11,9 @@ datasource db {
 
 enum UserRole {
   USER
-  ADMIN
-  OPERATIONS
-  SUPPORT
+  STAFF
+  MODERATOR
+  ADMIN // Owner: created only by /setup-admin
 }
 
 model User {

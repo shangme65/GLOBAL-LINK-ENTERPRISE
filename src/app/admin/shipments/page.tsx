@@ -78,24 +78,24 @@ export default function AdminShipmentsPage() {
   ).sort();
 
   return (
-    <main className="min-h-screen bg-gray-50 p-6">
+    <main className="min-h-screen bg-gray-50 dark:bg-gray-950 p-6">
       <div className="max-w-6xl mx-auto space-y-6">
-        <Link href="/admin/dashboard" className="text-primary-600">
+        <Link href="/admin/dashboard" className="text-primary-600 dark:text-primary-300">
           Back to admin dashboard
         </Link>
         <h1 className="text-3xl font-bold gradient-text">Manage Shipments</h1>
-        {error && <p className="p-4 bg-red-50 text-red-700 rounded-lg">{error}</p>}
+        {error && <p className="p-4 bg-red-50 dark:bg-red-900/40 text-red-700 dark:text-red-300 rounded-lg">{error}</p>}
         <div className="grid md:grid-cols-3 gap-3">
           <input
             value={search}
             onChange={(event) => setSearch(event.target.value)}
             placeholder="Search tracking, route, or customer"
-            className="px-4 py-3 border border-gray-300 rounded-lg"
+            className="px-4 py-3 border border-gray-300 dark:border-gray-700 rounded-lg"
           />
           <select
             value={statusFilter}
             onChange={(event) => setStatusFilter(event.target.value)}
-            className="px-4 py-3 border border-gray-300 rounded-lg"
+            className="px-4 py-3 border border-gray-300 dark:border-gray-700 rounded-lg"
           >
             <option value="all">All statuses</option>
             <option value="pending">Pending</option>
@@ -106,7 +106,7 @@ export default function AdminShipmentsPage() {
           <select
             value={carrierFilter}
             onChange={(event) => setCarrierFilter(event.target.value)}
-            className="px-4 py-3 border border-gray-300 rounded-lg"
+            className="px-4 py-3 border border-gray-300 dark:border-gray-700 rounded-lg"
           >
             <option value="all">All carriers</option>
             {carriers.map((carrier) => (
@@ -122,10 +122,10 @@ export default function AdminShipmentsPage() {
               <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
                 <div>
                   <p className="font-bold">{shipment.trackingNumber}</p>
-                  <p className="text-sm text-gray-600">
+                  <p className="text-sm text-gray-600 dark:text-gray-300">
                     {shipment.origin} to {shipment.destination}
                   </p>
-                  <p className="text-sm text-gray-500">
+                  <p className="text-sm text-gray-500 dark:text-gray-400">
                     {shipment.user.name || shipment.user.email} · {shipment.carrier} · {shipment.service}
                   </p>
                 </div>
@@ -146,7 +146,7 @@ export default function AdminShipmentsPage() {
                     if (!description?.trim()) return;
                     update(shipment, status, location.trim(), description.trim());
                   }}
-                  className="px-4 py-3 border border-gray-300 rounded-lg"
+                  className="px-4 py-3 border border-gray-300 dark:border-gray-700 rounded-lg"
                 >
                   <option value="pending">Pending</option>
                   <option value="in-transit">In Transit</option>
@@ -157,7 +157,7 @@ export default function AdminShipmentsPage() {
             </div>
           ))}
           {visibleShipments.length === 0 && (
-            <p className="text-gray-600">No shipments match these filters.</p>
+            <p className="text-gray-600 dark:text-gray-300">No shipments match these filters.</p>
           )}
         </div>
       </div>

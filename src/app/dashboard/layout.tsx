@@ -17,11 +17,12 @@ import {
   FaCreditCard,
   FaChartLine,
   FaCode,
+  FaUserShield,
 } from "react-icons/fa";
-import { useTheme } from "@/components/providers/ThemeProvider";
 import { LanguageSwitcher } from "@/components/LanguageSwitcher";
 import { useLocale } from "@/lib/use-locale";
 import { translate } from "@/lib/i18n";
+import { isStaff } from "@/lib/roles";
 
 export default function DashboardLayout({
   children,
@@ -32,7 +33,6 @@ export default function DashboardLayout({
   const router = useRouter();
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [isDesktop, setIsDesktop] = useState(false);
-  const { theme, toggleTheme } = useTheme();
   const locale = useLocale();
 
   useEffect(() => {
@@ -72,6 +72,9 @@ export default function DashboardLayout({
     { icon: FaChartLine, label: translate(locale, "analytics"), href: "/analytics" },
     { icon: FaCode, label: translate(locale, "developerApi"), href: "/developer" },
     { icon: FaUser, label: translate(locale, "profile"), href: "/dashboard/profile" },
+    ...(isStaff(session.user.role)
+      ? [{ icon: FaUserShield, label: "Staff area", href: "/admin/dashboard" }]
+      : []),
   ];
 
   return (
@@ -87,12 +90,12 @@ export default function DashboardLayout({
             <div className="flex flex-col h-full p-6">
               <div className="flex items-center justify-between mb-8">
                 <div className="flex items-center space-x-2">
-                  <FaGlobe className="w-8 h-8 text-primary-600" />
+                  <FaGlobe className="w-8 h-8 text-primary-600 dark:text-primary-300" />
                   <span className="text-xl font-bold gradient-text">GLE</span>
                 </div>
                 <button
                   onClick={() => setSidebarOpen(false)}
-                  className="md:hidden text-gray-600 hover:text-primary-600"
+                  className="md:hidden text-gray-600 dark:text-gray-300 hover:text-primary-600 dark:hover:text-primary-300"
                 >
                   <FaTimes className="w-6 h-6" />
                 </button>
@@ -105,7 +108,7 @@ export default function DashboardLayout({
                     <Link key={item.href} href={item.href}>
                       <motion.div
                         whileHover={{ x: 5 }}
-                        className="flex items-center space-x-3 px-4 py-3 rounded-lg text-gray-700 hover:bg-primary-50 hover:text-primary-600 transition-colors cursor-pointer"
+                        className="flex items-center space-x-3 px-4 py-3 rounded-lg text-gray-700 dark:text-gray-200 hover:bg-primary-50 dark:hover:bg-primary-800/40 hover:text-primary-600 dark:hover:text-primary-300 transition-colors cursor-pointer"
                       >
                         <IconComponent className="text-xl" />
                         <span className="font-medium">{item.label}</span>
@@ -115,17 +118,17 @@ export default function DashboardLayout({
                 })}
               </nav>
 
-              <div className="border-t border-gray-200 pt-4">
+              <div className="border-t border-gray-200 dark:border-gray-700 pt-4">
                 <div className="px-4 py-3 mb-2">
-                  <p className="text-sm font-medium text-gray-900">
+                  <p className="text-sm font-medium text-gray-900 dark:text-gray-100">
                     {session.user.name}
                   </p>
-                  <p className="text-xs text-gray-500">{session.user.email}</p>
+                  <p className="text-xs text-gray-500 dark:text-gray-400">{session.user.email}</p>
                 </div>
                 <motion.button
                   whileHover={{ x: 5 }}
                   onClick={() => signOut({ callbackUrl: "/" })}
-                  className="flex items-center space-x-3 px-4 py-3 rounded-lg text-red-600 hover:bg-red-50 transition-colors w-full"
+                  className="flex items-center space-x-3 px-4 py-3 rounded-lg text-red-600 dark:text-red-300 hover:bg-red-50 dark:hover:bg-red-900/40 transition-colors w-full"
                 >
                   <FaSignOutAlt />
                   <span className="font-medium">{translate(locale, "signOut")}</span>
@@ -142,7 +145,7 @@ export default function DashboardLayout({
           <div className="flex items-center justify-between px-6 py-4">
             <button
               onClick={() => setSidebarOpen(!sidebarOpen)}
-              className="md:hidden text-gray-600 hover:text-primary-600"
+              className="md:hidden text-gray-600 dark:text-gray-300 hover:text-primary-600 dark:hover:text-primary-300"
             >
               <FaBars className="w-6 h-6" />
             </button>
@@ -151,14 +154,6 @@ export default function DashboardLayout({
             </h1>
             <div className="flex items-center gap-3">
               <LanguageSwitcher />
-              <button
-                type="button"
-                onClick={toggleTheme}
-                aria-label="Toggle color theme"
-                className="px-3 py-2 border border-gray-300 dark:border-gray-700 rounded-lg"
-              >
-                {theme === "dark" ? "Light" : "Dark"}
-              </button>
               <div className="w-10 h-10 rounded-full bg-gradient-to-br from-primary-500 to-secondary-500 flex items-center justify-center text-white font-bold">
                 {session.user.name?.charAt(0).toUpperCase()}
               </div>

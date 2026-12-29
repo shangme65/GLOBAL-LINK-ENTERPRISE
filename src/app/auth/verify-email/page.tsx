@@ -81,7 +81,7 @@ function VerifyEmailContent() {
 
   if (success) {
     return (
-      <div className="min-h-screen flex items-center justify-center px-4 py-12 bg-gradient-to-br from-blue-50 via-white to-purple-50">
+      <div className="min-h-screen flex items-center justify-center px-4 py-12 bg-gradient-to-br from-blue-50 dark:from-gray-950 via-white dark:via-gray-900 to-purple-50 dark:to-gray-950">
         <motion.div
           initial={{ opacity: 0, scale: 0.9 }}
           animate={{ opacity: 1, scale: 1 }}
@@ -98,7 +98,7 @@ function VerifyEmailContent() {
           <h2 className="text-3xl font-bold gradient-text mb-4">
             Email Verified!
           </h2>
-          <p className="text-gray-600 mb-6">
+          <p className="text-gray-600 dark:text-gray-300 mb-6">
             Your email has been successfully verified. Redirecting to login...
           </p>
         </motion.div>
@@ -107,7 +107,7 @@ function VerifyEmailContent() {
   }
 
   return (
-    <div className="min-h-screen flex items-center justify-center px-4 py-12 bg-gradient-to-br from-blue-50 via-white to-purple-50">
+    <div className="min-h-screen flex items-center justify-center px-4 py-12 bg-gradient-to-br from-blue-50 dark:from-gray-950 via-white dark:via-gray-900 to-purple-50 dark:to-gray-950">
       <motion.div
         initial={{ opacity: 0, y: 20 }}
         animate={{ opacity: 1, y: 0 }}
@@ -125,21 +125,21 @@ function VerifyEmailContent() {
           <h2 className="text-3xl font-bold gradient-text mb-2">
             Verify Your Email
           </h2>
-          <p className="text-gray-600">
+          <p className="text-gray-600 dark:text-gray-300">
             Enter the 6-digit code sent to your email
           </p>
         </div>
 
         <form onSubmit={handleVerify} className="space-y-6">
           <div>
-            <label className="block text-sm font-medium text-gray-700 mb-2">
+            <label className="block text-sm font-medium text-gray-700 dark:text-gray-200 mb-2">
               Email Address
             </label>
             <input
               type="email"
               value={email}
               onChange={(e) => setEmail(e.target.value)}
-              className="w-full px-4 py-3 rounded-lg border border-gray-300 focus:ring-2 focus:ring-primary-500 focus:border-transparent transition-all"
+              className="w-full px-4 py-3 rounded-lg border border-gray-300 dark:border-gray-700 focus:ring-2 focus:ring-primary-500 focus:border-transparent transition-all"
               placeholder="your@email.com"
               required
               disabled={!!emailFromQuery}
@@ -147,14 +147,14 @@ function VerifyEmailContent() {
           </div>
 
           <div>
-            <label className="block text-sm font-medium text-gray-700 mb-2">
+            <label className="block text-sm font-medium text-gray-700 dark:text-gray-200 mb-2">
               Verification Code
             </label>
             <input
               type="text"
               value={code}
               onChange={(e) => setCode(e.target.value.replace(/\D/g, "").slice(0, 6))}
-              className="w-full px-4 py-3 rounded-lg border border-gray-300 focus:ring-2 focus:ring-primary-500 focus:border-transparent transition-all text-center text-2xl font-mono tracking-wider"
+              className="w-full px-4 py-3 rounded-lg border border-gray-300 dark:border-gray-700 focus:ring-2 focus:ring-primary-500 focus:border-transparent transition-all text-center text-2xl font-mono tracking-wider"
               placeholder="000000"
               maxLength={6}
               required
@@ -165,7 +165,7 @@ function VerifyEmailContent() {
             <motion.div
               initial={{ opacity: 0 }}
               animate={{ opacity: 1 }}
-              className="bg-red-50 border border-red-200 text-red-700 px-4 py-3 rounded-lg"
+              className="bg-red-50 dark:bg-red-900/40 border border-red-200 dark:border-red-800 text-red-700 dark:text-red-300 px-4 py-3 rounded-lg"
             >
               {error}
             </motion.div>
@@ -183,13 +183,13 @@ function VerifyEmailContent() {
         </form>
 
         <div className="mt-6 text-center">
-          <p className="text-sm text-gray-600 mb-2">
+          <p className="text-sm text-gray-600 dark:text-gray-300 mb-2">
             Didn&apos;t receive the code?
           </p>
           <button
             onClick={handleResendCode}
             disabled={resending}
-            className="text-primary-600 hover:text-primary-700 font-medium text-sm disabled:opacity-50"
+            className="text-primary-600 dark:text-primary-300 hover:text-primary-700 dark:hover:text-primary-300 font-medium text-sm disabled:opacity-50"
           >
             {resending ? "Sending..." : "Resend Code"}
           </button>
@@ -198,7 +198,7 @@ function VerifyEmailContent() {
         <div className="mt-6 text-center">
           <Link
             href="/auth/login"
-            className="text-sm text-gray-600 hover:text-primary-600 transition-colors"
+            className="text-sm text-gray-600 dark:text-gray-300 hover:text-primary-600 dark:hover:text-primary-300 transition-colors"
           >
             Back to Login
           </Link>

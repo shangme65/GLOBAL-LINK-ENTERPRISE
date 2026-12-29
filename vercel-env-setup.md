@@ -114,7 +114,7 @@ vercel env add DATABASE_URL production
 2. Click the **three dots** on the latest deployment
 3. Click **Redeploy**
 4. Wait for deployment to complete
-5. Test admin initialization at: https://www.globallinkenterprise.online/admin/setup
+5. Test admin initialization at: https://www.globallinkenterprise.online/setup-admin
 
 ---
 

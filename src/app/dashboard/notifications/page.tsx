@@ -148,7 +148,7 @@ export default function NotificationsPage() {
           disabled={notifications.every((notification) => notification.read)}
           whileHover={{ scale: 1.05 }}
           whileTap={{ scale: 0.95 }}
-          className="px-4 py-2 text-primary-600 hover:bg-primary-50 rounded-lg flex items-center space-x-2 transition-colors"
+          className="px-4 py-2 text-primary-600 dark:text-primary-300 hover:bg-primary-50 dark:hover:bg-primary-800/40 rounded-lg flex items-center space-x-2 transition-colors"
         >
           <FaCheck />
           <span>Mark all as read</span>
@@ -156,25 +156,25 @@ export default function NotificationsPage() {
         <motion.button
           type="button"
           onClick={enablePush}
-          className="px-4 py-2 text-primary-600 hover:bg-primary-50 rounded-lg"
+          className="px-4 py-2 text-primary-600 dark:text-primary-300 hover:bg-primary-50 dark:hover:bg-primary-800/40 rounded-lg"
         >
           Enable push
         </motion.button>
       </motion.div>
 
       {error && (
-        <p className="p-4 bg-red-50 border border-red-200 text-red-700 rounded-lg">
+        <p className="p-4 bg-red-50 dark:bg-red-900/40 border border-red-200 dark:border-red-800 text-red-700 dark:text-red-300 rounded-lg">
           {error}
         </p>
       )}
 
       {pushStatus && (
-        <p className="p-4 bg-green-50 border border-green-200 text-green-700 rounded-lg">
+        <p className="p-4 bg-green-50 dark:bg-green-900/40 border border-green-200 dark:border-green-800 text-green-700 dark:text-green-300 rounded-lg">
           {pushStatus}
         </p>
       )}
 
-      {loading && <p className="text-gray-600">Loading notifications...</p>}
+      {loading && <p className="text-gray-600 dark:text-gray-300">Loading notifications...</p>}
 
       {/* Notifications List */}
       <div className="space-y-4">
@@ -204,17 +204,17 @@ export default function NotificationsPage() {
               <div className="flex-1 min-w-0">
                 <div className="flex justify-between items-start mb-2">
                   <h3
-                    className={`font-semibold text-gray-800 ${
+                    className={`font-semibold text-gray-800 dark:text-gray-100 ${
                       !notification.read ? "font-bold" : ""
                     }`}
                   >
                     {notification.title}
                   </h3>
-                  <span className="text-xs text-gray-500 whitespace-nowrap ml-4">
+                  <span className="text-xs text-gray-500 dark:text-gray-400 whitespace-nowrap ml-4">
                     {new Date(notification.createdAt).toLocaleString()}
                   </span>
                 </div>
-                <p className="text-gray-600 text-sm">{notification.message}</p>
+                <p className="text-gray-600 dark:text-gray-300 text-sm">{notification.message}</p>
               </div>
               {!notification.read && (
                 <div className="w-3 h-3 bg-primary-600 rounded-full flex-shrink-0 mt-2"></div>
@@ -232,11 +232,11 @@ export default function NotificationsPage() {
           animate={{ opacity: 1, scale: 1 }}
           className="glass-effect p-12 rounded-2xl text-center"
         >
-          <FaBell className="w-16 h-16 text-gray-400 mx-auto mb-4" />
-          <h3 className="text-xl font-semibold text-gray-700 mb-2">
+          <FaBell className="w-16 h-16 text-gray-400 dark:text-gray-400 mx-auto mb-4" />
+          <h3 className="text-xl font-semibold text-gray-700 dark:text-gray-200 mb-2">
             No notifications
           </h3>
-          <p className="text-gray-500">
+          <p className="text-gray-500 dark:text-gray-400">
             You&apos;re all caught up! Check back later for updates.
           </p>
         </motion.div>

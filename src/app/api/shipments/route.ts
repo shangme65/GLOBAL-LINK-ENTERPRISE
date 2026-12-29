@@ -4,6 +4,7 @@ import { NextResponse } from "next/server";
 import { z } from "zod";
 import { authOptions } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
+import { isManager } from "@/lib/roles";
 import {
   isShipmentStatus,
   shipmentCreateSchema,
@@ -62,7 +63,7 @@ export async function GET(request: Request) {
     );
   }
 
-  const isAdmin = session.user.role === "ADMIN";
+  const isAdmin = isManager(session.user.role);
 
   try {
     const results = await prisma.shipment.findMany({

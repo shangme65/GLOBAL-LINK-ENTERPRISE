@@ -1,9 +1,10 @@
 import { NextResponse } from "next/server";
 import { requireStaffRole } from "@/lib/admin";
 import { prisma } from "@/lib/prisma";
+import { STAFF_ROLES } from "@/lib/roles";
 
 export async function GET() {
-  const authorization = await requireStaffRole(["ADMIN", "SUPPORT"]);
+  const authorization = await requireStaffRole(STAFF_ROLES);
 
   if (authorization.status !== 200) {
     return NextResponse.json(

@@ -52,10 +52,10 @@ export default function SupportPage() {
   };
 
   return (
-    <main className="min-h-screen bg-gray-50 px-4 py-12">
-      <section className="mx-auto max-w-3xl space-y-6 rounded-2xl bg-white p-6 text-gray-700 shadow-lg sm:p-10">
-        <Link href="/" className="text-primary-600 font-semibold">Back to Global Link</Link>
-        <h1 className="text-3xl font-bold text-gray-900">Customer Support</h1>
+    <main className="min-h-screen bg-gray-50 dark:bg-gray-950 px-4 py-12">
+      <section className="mx-auto max-w-3xl space-y-6 rounded-2xl bg-white dark:bg-gray-900 p-6 text-gray-700 dark:text-gray-200 shadow-lg sm:p-10">
+        <Link href="/" className="text-primary-600 dark:text-primary-300 font-semibold">Back to Global Link</Link>
+        <h1 className="text-3xl font-bold text-gray-900 dark:text-gray-100">Customer Support</h1>
         <p>Sign in to submit a support ticket. Do not send passwords or payment-card details.</p>
 
         <form onSubmit={submit} className="space-y-4">
@@ -80,16 +80,16 @@ export default function SupportPage() {
           </button>
         </form>
 
-        {message && <p className="rounded-lg bg-green-50 p-4 text-green-700">{message}</p>}
-        {error && <p className="rounded-lg bg-red-50 p-4 text-red-700">{error}</p>}
+        {message && <p className="rounded-lg bg-green-50 dark:bg-green-900/40 p-4 text-green-700 dark:text-green-300">{message}</p>}
+        {error && <p className="rounded-lg bg-red-50 dark:bg-red-900/40 p-4 text-red-700 dark:text-red-300">{error}</p>}
 
         {tickets.length > 0 && (
           <div className="space-y-3">
-            <h2 className="text-xl font-bold text-gray-900">My tickets</h2>
+            <h2 className="text-xl font-bold text-gray-900 dark:text-gray-100">My tickets</h2>
             {tickets.map((ticket) => (
               <div key={ticket.id} className="rounded-lg border p-4">
-                <p className="font-semibold text-gray-900">{ticket.subject}</p>
-                <p className="text-sm text-gray-600">
+                <p className="font-semibold text-gray-900 dark:text-gray-100">{ticket.subject}</p>
+                <p className="text-sm text-gray-600 dark:text-gray-300">
                   {ticket.status}
                   {ticket.providerTicketId ? ` · ${ticket.providerTicketId}` : ""}
                 </p>

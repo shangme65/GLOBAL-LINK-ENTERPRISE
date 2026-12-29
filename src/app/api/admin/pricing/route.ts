@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { z } from "zod";
 import { requireStaffRole, recordAudit } from "@/lib/admin";
 import { prisma } from "@/lib/prisma";
+import { MANAGER_ROLES, STAFF_ROLES } from "@/lib/roles";
 
 const ruleSchema = z.object({
   id: z.string().cuid().optional(),
@@ -14,7 +15,7 @@ const ruleSchema = z.object({
 });
 
 export async function GET() {
-  const authorization = await requireStaffRole(["ADMIN", "OPERATIONS"]);
+  const authorization = await requireStaffRole(STAFF_ROLES);
 
   if (authorization.status !== 200) {
     return NextResponse.json(
@@ -31,7 +32,7 @@ export async function GET() {
 }
 
 export async function POST(request: Request) {
-  const authorization = await requireStaffRole(["ADMIN"]);
+  const authorization = await requireStaffRole(MANAGER_ROLES);
 
   if (authorization.status !== 200) {
     return NextResponse.json(

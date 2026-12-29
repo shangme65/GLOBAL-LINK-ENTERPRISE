@@ -2,6 +2,7 @@ import { getServerSession } from "next-auth/next";
 import { NextResponse } from "next/server";
 import { authOptions } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
+import { isManager } from "@/lib/roles";
 
 type RouteContext = {
   params: { id: string };
@@ -38,7 +39,7 @@ export async function GET(
   }
 
   if (
-    session.user.role !== "ADMIN" &&
+    !isManager(session.user.role) &&
     payment.userId !== session.user.id
   ) {
     return NextResponse.json({ error: "Forbidden" }, { status: 403 });

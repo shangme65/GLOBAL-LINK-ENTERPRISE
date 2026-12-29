@@ -7,6 +7,7 @@ import {
   getStripe,
 } from "@/lib/payments";
 import { prisma } from "@/lib/prisma";
+import { isManager } from "@/lib/roles";
 import { assessFraudRisk } from "@/lib/fraud";
 import { getLiveQuote } from "@/lib/live-quote";
 
@@ -31,7 +32,7 @@ export async function POST(request: Request) {
     }
 
     if (
-      session.user.role !== "ADMIN" &&
+      !isManager(session.user.role) &&
       shipment.userId !== session.user.id
     ) {
       return NextResponse.json({ error: "Forbidden" }, { status: 403 });

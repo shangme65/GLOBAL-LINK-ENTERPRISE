@@ -69,74 +69,74 @@ function AddressFields({
 
   return (
     <fieldset className="space-y-4">
-      <legend className="text-xl font-bold text-gray-900">{title}</legend>
+      <legend className="text-xl font-bold text-gray-900 dark:text-gray-100">{title}</legend>
       <div className="grid sm:grid-cols-2 gap-4">
         <input
           required
           value={value.label}
           onChange={(event) => update("label", event.target.value)}
           placeholder="Address label"
-          className="px-4 py-3 border border-gray-300 rounded-lg"
+          className="px-4 py-3 border border-gray-300 dark:border-gray-700 rounded-lg"
         />
         <input
           required
           value={value.name}
           onChange={(event) => update("name", event.target.value)}
           placeholder="Full name"
-          className="px-4 py-3 border border-gray-300 rounded-lg"
+          className="px-4 py-3 border border-gray-300 dark:border-gray-700 rounded-lg"
         />
         <input
           value={value.company}
           onChange={(event) => update("company", event.target.value)}
           placeholder="Company (optional)"
-          className="px-4 py-3 border border-gray-300 rounded-lg"
+          className="px-4 py-3 border border-gray-300 dark:border-gray-700 rounded-lg"
         />
         <input
           value={value.phone}
           onChange={(event) => update("phone", event.target.value)}
           placeholder="Phone (optional)"
-          className="px-4 py-3 border border-gray-300 rounded-lg"
+          className="px-4 py-3 border border-gray-300 dark:border-gray-700 rounded-lg"
         />
         <input
           required
           value={value.line1}
           onChange={(event) => update("line1", event.target.value)}
           placeholder="Street address"
-          className="sm:col-span-2 px-4 py-3 border border-gray-300 rounded-lg"
+          className="sm:col-span-2 px-4 py-3 border border-gray-300 dark:border-gray-700 rounded-lg"
         />
         <input
           value={value.line2}
           onChange={(event) => update("line2", event.target.value)}
           placeholder="Apartment or suite (optional)"
-          className="sm:col-span-2 px-4 py-3 border border-gray-300 rounded-lg"
+          className="sm:col-span-2 px-4 py-3 border border-gray-300 dark:border-gray-700 rounded-lg"
         />
         <input
           required
           value={value.city}
           onChange={(event) => update("city", event.target.value)}
           placeholder="City"
-          className="px-4 py-3 border border-gray-300 rounded-lg"
+          className="px-4 py-3 border border-gray-300 dark:border-gray-700 rounded-lg"
         />
         <input
           required
           value={value.state}
           onChange={(event) => update("state", event.target.value)}
           placeholder="State or province"
-          className="px-4 py-3 border border-gray-300 rounded-lg"
+          className="px-4 py-3 border border-gray-300 dark:border-gray-700 rounded-lg"
         />
         <input
           required
           value={value.postalCode}
           onChange={(event) => update("postalCode", event.target.value)}
           placeholder="Postal code"
-          className="px-4 py-3 border border-gray-300 rounded-lg"
+          className="px-4 py-3 border border-gray-300 dark:border-gray-700 rounded-lg"
         />
         <input
           required
           value={value.country}
           onChange={(event) => update("country", event.target.value)}
           placeholder="Country"
-          className="px-4 py-3 border border-gray-300 rounded-lg"
+          className="px-4 py-3 border border-gray-300 dark:border-gray-700 rounded-lg"
         />
       </div>
     </fieldset>
@@ -357,7 +357,7 @@ export default function NewShipmentPage() {
     <form onSubmit={createShipment} className="space-y-6 max-w-5xl">
       <div className="flex items-center justify-between">
         <h1 className="text-3xl font-bold gradient-text">New Shipment</h1>
-        <Link href="/dashboard/shipments" className="text-primary-600">
+        <Link href="/dashboard/shipments" className="text-primary-600 dark:text-primary-300">
           Cancel
         </Link>
       </div>
@@ -371,7 +371,7 @@ export default function NewShipmentPage() {
               );
               if (address) applySavedAddress(address, "sender");
             }}
-            className="px-4 py-3 border border-gray-300 rounded-lg"
+            className="px-4 py-3 border border-gray-300 dark:border-gray-700 rounded-lg"
           >
             <option value="">Use a saved sender address</option>
             {savedAddresses
@@ -389,7 +389,7 @@ export default function NewShipmentPage() {
               );
               if (address) applySavedAddress(address, "recipient");
             }}
-            className="px-4 py-3 border border-gray-300 rounded-lg"
+            className="px-4 py-3 border border-gray-300 dark:border-gray-700 rounded-lg"
           >
             <option value="">Use a saved recipient address</option>
             {savedAddresses
@@ -415,7 +415,7 @@ export default function NewShipmentPage() {
       </div>
 
       <div className="glass-effect p-6 rounded-2xl space-y-4">
-        <h2 className="text-xl font-bold text-gray-900">Package</h2>
+        <h2 className="text-xl font-bold text-gray-900 dark:text-gray-100">Package</h2>
         <div className="grid sm:grid-cols-2 gap-4">
           <input
             required
@@ -425,14 +425,14 @@ export default function NewShipmentPage() {
             value={weight}
             onChange={(event) => setWeight(event.target.value)}
             placeholder="Weight in kg"
-            className="px-4 py-3 border border-gray-300 rounded-lg"
+            className="px-4 py-3 border border-gray-300 dark:border-gray-700 rounded-lg"
           />
           <input
             required
             value={dimensions}
             onChange={(event) => setDimensions(event.target.value)}
             placeholder="Dimensions (L x W x H cm)"
-            className="px-4 py-3 border border-gray-300 rounded-lg"
+            className="px-4 py-3 border border-gray-300 dark:border-gray-700 rounded-lg"
           />
           <input
             type="number"
@@ -441,7 +441,7 @@ export default function NewShipmentPage() {
             value={declaredValue}
             onChange={(event) => setDeclaredValue(event.target.value)}
             placeholder="Declared value"
-            className="px-4 py-3 border border-gray-300 rounded-lg"
+            className="px-4 py-3 border border-gray-300 dark:border-gray-700 rounded-lg"
           />
           <input
             type="number"
@@ -450,12 +450,12 @@ export default function NewShipmentPage() {
             value={quantity}
             onChange={(event) => setQuantity(event.target.value)}
             placeholder="Package quantity"
-            className="px-4 py-3 border border-gray-300 rounded-lg"
+            className="px-4 py-3 border border-gray-300 dark:border-gray-700 rounded-lg"
           />
           <select
             value={carrier}
             onChange={(event) => setCarrier(event.target.value)}
-            className="px-4 py-3 border border-gray-300 rounded-lg"
+            className="px-4 py-3 border border-gray-300 dark:border-gray-700 rounded-lg"
           >
             <option value="global-link">Global Link</option>
             <option value="dhl">DHL</option>
@@ -466,7 +466,7 @@ export default function NewShipmentPage() {
           <select
             value={service}
             onChange={(event) => setService(event.target.value)}
-            className="px-4 py-3 border border-gray-300 rounded-lg"
+            className="px-4 py-3 border border-gray-300 dark:border-gray-700 rounded-lg"
           >
             <option value="standard">Standard</option>
             <option value="express">Express</option>
@@ -476,7 +476,7 @@ export default function NewShipmentPage() {
             onChange={(event) => setDescription(event.target.value)}
             placeholder="Contents description"
             rows={3}
-            className="sm:col-span-2 px-4 py-3 border border-gray-300 rounded-lg"
+            className="sm:col-span-2 px-4 py-3 border border-gray-300 dark:border-gray-700 rounded-lg"
           />
         </div>
         <label className="flex items-center gap-3">
@@ -492,7 +492,7 @@ export default function NewShipmentPage() {
             value={customsDocuments}
             onChange={(event) => setCustomsDocuments(event.target.value)}
             placeholder="Customs document names (comma separated)"
-            className="w-full px-4 py-3 border border-gray-300 rounded-lg"
+            className="w-full px-4 py-3 border border-gray-300 dark:border-gray-700 rounded-lg"
           />
         )}
         <label className="flex items-center gap-3">
@@ -514,7 +514,7 @@ export default function NewShipmentPage() {
         <button
           type="button"
           onClick={getQuote}
-          className="px-5 py-3 bg-primary-100 text-primary-700 rounded-lg font-semibold"
+          className="px-5 py-3 bg-primary-100 dark:bg-primary-800/40 text-primary-700 dark:text-primary-300 rounded-lg font-semibold"
         >
           Calculate quote
         </button>
@@ -523,18 +523,18 @@ export default function NewShipmentPage() {
       {quote && (
         <div className="glass-effect p-6 rounded-2xl">
           {!quoteIsCurrent && (
-            <p className="mb-3 p-3 bg-amber-50 border border-amber-200 text-amber-800 rounded-lg">
+            <p className="mb-3 p-3 bg-amber-50 dark:bg-amber-900/40 border border-amber-200 dark:border-amber-800 text-amber-800 dark:text-amber-200 rounded-lg">
               Shipment details changed. Recalculate this quote before creating the shipment.
             </p>
           )}
-          <p className="text-sm text-gray-500">Estimated quote</p>
-          <p className="text-3xl font-bold text-gray-900">
+          <p className="text-sm text-gray-500 dark:text-gray-400">Estimated quote</p>
+          <p className="text-3xl font-bold text-gray-900 dark:text-gray-100">
             {quote.currency} {quote.total.toFixed(2)}
           </p>
-          <p className="text-gray-600">
+          <p className="text-gray-600 dark:text-gray-300">
             Estimated delivery in {quote.estimatedDays} days
           </p>
-          <dl className="mt-4 grid sm:grid-cols-2 gap-2 text-sm text-gray-700">
+          <dl className="mt-4 grid sm:grid-cols-2 gap-2 text-sm text-gray-700 dark:text-gray-200">
             <div><dt className="inline">Base:</dt> <dd className="inline">{quote.currency} {quote.base.toFixed(2)}</dd></div>
             <div><dt className="inline">Distance:</dt> <dd className="inline">{quote.currency} {quote.distanceAdjustment.toFixed(2)}</dd></div>
             <div><dt className="inline">Service:</dt> <dd className="inline">{quote.currency} {quote.serviceAdjustment.toFixed(2)}</dd></div>
@@ -544,7 +544,7 @@ export default function NewShipmentPage() {
       )}
 
       {error && (
-        <p className="p-4 bg-red-50 border border-red-200 text-red-700 rounded-lg">
+        <p className="p-4 bg-red-50 dark:bg-red-900/40 border border-red-200 dark:border-red-800 text-red-700 dark:text-red-300 rounded-lg">
           {error}
         </p>
       )}

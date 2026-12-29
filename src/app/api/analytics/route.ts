@@ -2,6 +2,7 @@ import { getServerSession } from "next-auth/next";
 import { NextResponse } from "next/server";
 import { authOptions } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
+import { isStaff } from "@/lib/roles";
 import { sendAnalyticsEvent } from "@/lib/analytics-provider";
 import { z } from "zod";
 
@@ -18,8 +19,8 @@ export async function GET() {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
 
-  const isStaff = ["ADMIN", "OPERATIONS"].includes(session.user.role);
-  const where = isStaff ? {} : { userId: session.user.id };
+  const canViewAll = isStaff(session.user.role);
+  const where = canViewAll ? {} : { userId: session.user.id };
   const [shipments, delivered, inTransit, revenue, carrierStatusCounts, delayedShipments, exceptions] = await Promise.all([
     prisma.shipment.count({ where }),
     prisma.shipment.count({ where: { ...where, status: "delivered" } }),
@@ -27,7 +28,7 @@ export async function GET() {
     prisma.payment.aggregate({
       where: {
         status: "paid",
-        ...(isStaff ? {} : { userId: session.user.id }),
+        ...(canViewAll ? {} : { userId: session.user.id }),
       },
       _sum: { amount: true },
     }),

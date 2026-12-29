@@ -26,7 +26,7 @@ export default function AnalyticsPage() {
   return (
     <main className="min-h-screen bg-gray-50 dark:bg-gray-950 p-6">
       <div className="max-w-5xl mx-auto space-y-6">
-        <Link href="/dashboard" className="text-primary-600">Back to dashboard</Link>
+        <Link href="/dashboard" className="text-primary-600 dark:text-primary-300">Back to dashboard</Link>
         <h1 className="text-3xl font-bold gradient-text">Advanced Analytics</h1>
         {analytics && (
           <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-4">
@@ -54,12 +54,12 @@ export default function AnalyticsPage() {
           <section className="glass-effect p-6 rounded-2xl">
             <h2 className="text-xl font-bold mb-4">Carrier status breakdown</h2>
             {analytics.byCarrier.length === 0 ? (
-              <p className="text-gray-600">No carrier shipment data yet.</p>
+              <p className="text-gray-600 dark:text-gray-300">No carrier shipment data yet.</p>
             ) : (
               <div className="overflow-x-auto">
                 <table className="w-full text-left">
                   <thead>
-                    <tr className="border-b border-gray-200">
+                    <tr className="border-b border-gray-200 dark:border-gray-700">
                       <th className="py-2 pr-4">Carrier</th>
                       <th className="py-2 pr-4">Status</th>
                       <th className="py-2">Shipments</th>
@@ -67,7 +67,7 @@ export default function AnalyticsPage() {
                   </thead>
                   <tbody>
                     {analytics.byCarrier.map((item) => (
-                      <tr key={`${item.carrier}-${item.status}`} className="border-b border-gray-100">
+                      <tr key={`${item.carrier}-${item.status}`} className="border-b border-gray-100 dark:border-gray-700">
                         <td className="py-2 pr-4">{item.carrier}</td>
                         <td className="py-2 pr-4">{item.status}</td>
                         <td className="py-2">{item.count}</td>

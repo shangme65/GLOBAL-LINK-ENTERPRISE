@@ -6,13 +6,14 @@ import { getCarrierProvider, LiveCarrierProvider } from "@/lib/carriers";
 import { getPaymentStatus, getStripe } from "@/lib/payments";
 import { isShipmentStatus } from "@/lib/shipments";
 import { prisma } from "@/lib/prisma";
+import { STAFF_ROLES } from "@/lib/roles";
 
 const applySchema = z.object({
   apply: z.boolean().default(false),
 });
 
 export async function GET() {
-  const authorization = await requireStaffRole(["ADMIN", "OPERATIONS"]);
+  const authorization = await requireStaffRole(STAFF_ROLES);
   if (authorization.status !== 200) {
     return NextResponse.json(
       { error: authorization.status === 401 ? "Unauthorized" : "Forbidden" },
@@ -118,7 +119,7 @@ export async function GET() {
 }
 
 export async function POST(request: Request) {
-  const authorization = await requireStaffRole(["ADMIN", "OPERATIONS"]);
+  const authorization = await requireStaffRole(STAFF_ROLES);
   if (authorization.status !== 200) {
     return NextResponse.json(
       { error: authorization.status === 401 ? "Unauthorized" : "Forbidden" },

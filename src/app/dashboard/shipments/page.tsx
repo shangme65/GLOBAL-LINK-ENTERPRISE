@@ -17,10 +17,10 @@ type Shipment = {
 };
 
 const statusStyles: Record<ShipmentStatus, string> = {
-  pending: "text-yellow-600 bg-yellow-100",
-  "in-transit": "text-blue-600 bg-blue-100",
-  delivered: "text-green-600 bg-green-100",
-  cancelled: "text-red-600 bg-red-100",
+  pending: "text-yellow-600 dark:text-yellow-300 bg-yellow-100 dark:bg-yellow-900/40",
+  "in-transit": "text-blue-600 dark:text-blue-300 bg-blue-100 dark:bg-blue-900/40",
+  delivered: "text-green-600 dark:text-green-300 bg-green-100 dark:bg-green-900/40",
+  cancelled: "text-red-600 dark:text-red-300 bg-red-100 dark:bg-red-900/40",
 };
 
 const statusLabels: Record<ShipmentStatus, string> = {
@@ -133,21 +133,21 @@ export default function ShipmentsPage() {
       >
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
           <div className="relative">
-            <FaSearch className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400" />
+            <FaSearch className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400 dark:text-gray-400" />
             <input
               type="text"
               placeholder="Search by tracking number..."
               value={searchTerm}
               onChange={(e) => setSearchTerm(e.target.value)}
-              className="w-full pl-10 pr-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-transparent"
+              className="w-full pl-10 pr-4 py-3 border border-gray-300 dark:border-gray-700 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-transparent"
             />
           </div>
           <div className="relative">
-            <FaFilter className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400" />
+            <FaFilter className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400 dark:text-gray-400" />
             <select
               value={filterStatus}
               onChange={(e) => setFilterStatus(e.target.value)}
-              className="w-full pl-10 pr-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-transparent appearance-none"
+              className="w-full pl-10 pr-4 py-3 border border-gray-300 dark:border-gray-700 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-transparent appearance-none"
             >
               <option value="all">All Status</option>
               <option value="pending">Pending</option>
@@ -160,19 +160,19 @@ export default function ShipmentsPage() {
       </motion.div>
 
       {error && (
-        <div className="p-4 bg-red-50 border border-red-200 text-red-700 rounded-lg">
+        <div className="p-4 bg-red-50 dark:bg-red-900/40 border border-red-200 dark:border-red-800 text-red-700 dark:text-red-300 rounded-lg">
           {error}
         </div>
       )}
 
       {loading && (
-        <div className="text-center py-12 text-gray-600">
+        <div className="text-center py-12 text-gray-600 dark:text-gray-300">
           Loading shipments...
         </div>
       )}
 
       {!loading && !error && shipments.length === 0 && (
-        <div className="glass-effect p-8 rounded-2xl text-center text-gray-600">
+        <div className="glass-effect p-8 rounded-2xl text-center text-gray-600 dark:text-gray-300">
           No shipments match your filters.
         </div>
       )}
@@ -193,10 +193,10 @@ export default function ShipmentsPage() {
               className="flex flex-col lg:flex-row justify-between items-start lg:items-center mb-4"
             >
               <div>
-                <h3 className="text-xl font-bold text-gray-800 mb-2">
+                <h3 className="text-xl font-bold text-gray-800 dark:text-gray-100 mb-2">
                   {shipment.trackingNumber}
                 </h3>
-                <div className="flex flex-col sm:flex-row sm:space-x-6 space-y-2 sm:space-y-0 text-sm text-gray-600">
+                <div className="flex flex-col sm:flex-row sm:space-x-6 space-y-2 sm:space-y-0 text-sm text-gray-600 dark:text-gray-300">
                   <div>
                     <span className="font-semibold">Origin:</span>{" "}
                     {shipment.origin}
@@ -218,8 +218,8 @@ export default function ShipmentsPage() {
                   {statusLabels[shipment.status]}
                 </span>
                 <div className="text-right">
-                  <p className="text-xs text-gray-500">Est. Delivery</p>
-                  <p className="font-semibold text-gray-800">
+                  <p className="text-xs text-gray-500 dark:text-gray-400">Est. Delivery</p>
+                  <p className="font-semibold text-gray-800 dark:text-gray-100">
                     {shipment.estimatedDelivery
                       ? new Date(
                           shipment.estimatedDelivery
@@ -232,13 +232,13 @@ export default function ShipmentsPage() {
 
             {/* Progress Bar */}
             <div className="space-y-2">
-              <div className="flex justify-between text-sm text-gray-600">
+              <div className="flex justify-between text-sm text-gray-600 dark:text-gray-300">
                 <span>Progress</span>
                 <span className="font-semibold">
                   {getShipmentProgress(shipment.status)}%
                 </span>
               </div>
-              <div className="w-full bg-gray-200 rounded-full h-3">
+              <div className="w-full bg-gray-200 dark:bg-gray-700 rounded-full h-3">
                 <motion.div
                   initial={{ width: 0 }}
                   animate={{
@@ -258,7 +258,7 @@ export default function ShipmentsPage() {
             type="button"
             onClick={loadMore}
             disabled={loadingMore}
-            className="px-6 py-3 bg-primary-100 text-primary-700 rounded-lg font-semibold disabled:opacity-60"
+            className="px-6 py-3 bg-primary-100 dark:bg-primary-800/40 text-primary-700 dark:text-primary-300 rounded-lg font-semibold disabled:opacity-60"
           >
             {loadingMore ? "Loading..." : "Load more shipments"}
           </button>

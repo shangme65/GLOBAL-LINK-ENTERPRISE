@@ -42,20 +42,6 @@ export default withAuth(
       }
     }
 
-    const token = req.nextauth.token;
-
-    // Check if user is trying to access admin routes (except setup page)
-    if (path.startsWith("/admin") && path !== "/admin/setup") {
-      // User must be admin
-      if (
-        token?.role !== "ADMIN" &&
-        token?.role !== "OPERATIONS" &&
-        token?.role !== "SUPPORT"
-      ) {
-        return NextResponse.redirect(new URL("/", req.url));
-      }
-    }
-
     return NextResponse.next();
   },
   {
@@ -71,12 +57,9 @@ export default withAuth(
           return true;
         }
         
-        // Admin setup and dashboard are accessible without auth for initialization
-        if (path === "/admin/setup" || path === "/admin/dashboard" || path === "/admin") {
-          return true;
-        }
-
-        // All other protected routes require authentication
+        // All other protected routes require authentication. Staff roles are
+        // checked in the page layouts and API routes, because the token can
+        // hold an outdated role.
         return !!token;
       },
     },
@@ -86,8 +69,8 @@ export default withAuth(
 export const config = {
   matcher: [
     "/dashboard/:path*",
-    "/admin/dashboard/:path*",
-    "/admin/setup",
+    "/admin/:path*",
+    "/staffs/:path*",
     "/api/auth/:path*",
     "/api/tracking/:path*",
     "/api/v1/:path*",

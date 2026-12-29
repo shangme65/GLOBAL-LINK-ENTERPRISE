@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { getServerSession } from "next-auth/next";
 import { authOptions } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
+import { isStaff } from "@/lib/roles";
 
 export const dynamic = 'force-dynamic';
 
@@ -11,10 +12,10 @@ export async function GET() {
 
     if (
       !session ||
-      !["ADMIN", "OPERATIONS", "SUPPORT"].includes(session.user.role)
+      !isStaff(session.user.role)
     ) {
       return NextResponse.json(
-        { error: "Unauthorized. Admin access required." },
+        { error: "Unauthorized. Staff access required." },
         { status: 403 }
       );
     }

@@ -36,9 +36,9 @@ export default function AdminReportsPage() {
   };
 
   return (
-    <main className="min-h-screen bg-gray-50 p-6">
+    <main className="min-h-screen bg-gray-50 dark:bg-gray-950 p-6">
       <div className="max-w-5xl mx-auto space-y-6">
-        <Link href="/admin/dashboard" className="text-primary-600">
+        <Link href="/admin/dashboard" className="text-primary-600 dark:text-primary-300">
           Back to admin dashboard
         </Link>
         <h1 className="text-3xl font-bold gradient-text">Reports</h1>
@@ -66,24 +66,24 @@ export default function AdminReportsPage() {
           </button>
         </div>
         {error && (
-          <p className="p-4 bg-red-50 border border-red-200 text-red-700 rounded-lg">
+          <p className="p-4 bg-red-50 dark:bg-red-900/40 border border-red-200 dark:border-red-800 text-red-700 dark:text-red-300 rounded-lg">
             {error}
           </p>
         )}
         {report && (
           <div className="grid sm:grid-cols-3 gap-4">
             <div className="glass-effect p-6 rounded-2xl">
-              <p className="text-sm text-gray-500">Shipments</p>
+              <p className="text-sm text-gray-500 dark:text-gray-400">Shipments</p>
               <p className="text-3xl font-bold">{report.shipments}</p>
             </div>
             <div className="glass-effect p-6 rounded-2xl">
-              <p className="text-sm text-gray-500">Paid revenue</p>
+              <p className="text-sm text-gray-500 dark:text-gray-400">Paid revenue</p>
               <p className="text-3xl font-bold">
                 ${(report.paidRevenueCents / 100).toFixed(2)}
               </p>
             </div>
             <div className="glass-effect p-6 rounded-2xl">
-              <p className="text-sm text-gray-500">Open claims</p>
+              <p className="text-sm text-gray-500 dark:text-gray-400">Open claims</p>
               <p className="text-3xl font-bold">{report.openClaims}</p>
             </div>
           </div>

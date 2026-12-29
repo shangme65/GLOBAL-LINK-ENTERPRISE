@@ -27,10 +27,10 @@ type Notification = {
 };
 
 const statusStyles: Record<ShipmentStatus, string> = {
-  pending: "text-yellow-600 bg-yellow-100",
-  "in-transit": "text-blue-600 bg-blue-100",
-  delivered: "text-green-600 bg-green-100",
-  cancelled: "text-red-600 bg-red-100",
+  pending: "text-yellow-600 dark:text-yellow-300 bg-yellow-100 dark:bg-yellow-900/40",
+  "in-transit": "text-blue-600 dark:text-blue-300 bg-blue-100 dark:bg-blue-900/40",
+  delivered: "text-green-600 dark:text-green-300 bg-green-100 dark:bg-green-900/40",
+  cancelled: "text-red-600 dark:text-red-300 bg-red-100 dark:bg-red-900/40",
 };
 
 const statusLabels: Record<ShipmentStatus, string> = {
@@ -148,10 +148,10 @@ export default function DashboardPage() {
                 {stat.icon}
               </div>
             </div>
-            <h3 className="text-3xl font-bold text-gray-800 mb-1">
+            <h3 className="text-3xl font-bold text-gray-800 dark:text-gray-100 mb-1">
               {stat.value}
             </h3>
-            <p className="text-gray-600 text-sm">{stat.label}</p>
+            <p className="text-gray-600 dark:text-gray-300 text-sm">{stat.label}</p>
           </motion.div>
         ))}
       </div>
@@ -168,15 +168,15 @@ export default function DashboardPage() {
         </h2>
         <div className="space-y-4">
           {error && (
-            <p className="text-red-700 bg-red-50 border border-red-200 p-4 rounded-lg">
+            <p className="text-red-700 dark:text-red-300 bg-red-50 dark:bg-red-900/40 border border-red-200 dark:border-red-800 p-4 rounded-lg">
               {error}
             </p>
           )}
           {loading && (
-            <p className="text-gray-600">Loading shipments...</p>
+            <p className="text-gray-600 dark:text-gray-300">Loading shipments...</p>
           )}
           {!loading && recentShipments.length === 0 && (
-            <p className="text-gray-600">No shipments have been created yet.</p>
+            <p className="text-gray-600 dark:text-gray-300">No shipments have been created yet.</p>
           )}
           {recentShipments.map((shipment, index) => (
             <motion.div
@@ -185,14 +185,14 @@ export default function DashboardPage() {
               animate={{ opacity: 1, x: 0 }}
               transition={{ delay: 0.5 + index * 0.1 }}
               whileHover={{ x: 5 }}
-              className="p-4 border border-gray-200 rounded-xl hover:shadow-md transition-all cursor-pointer"
+              className="p-4 border border-gray-200 dark:border-gray-700 rounded-xl hover:shadow-md transition-all cursor-pointer"
             >
               <div className="flex flex-col sm:flex-row sm:items-center justify-between mb-3">
                 <div>
-                  <h3 className="font-semibold text-gray-800 mb-1">
+                  <h3 className="font-semibold text-gray-800 dark:text-gray-100 mb-1">
                     {shipment.trackingNumber}
                   </h3>
-                  <p className="text-sm text-gray-600">{shipment.destination}</p>
+                  <p className="text-sm text-gray-600 dark:text-gray-300">{shipment.destination}</p>
                 </div>
                 <span
                   className={`inline-block px-3 py-1 rounded-full text-sm font-semibold ${statusStyles[shipment.status]} mt-2 sm:mt-0`}
@@ -200,7 +200,7 @@ export default function DashboardPage() {
                   {statusLabels[shipment.status]}
                 </span>
               </div>
-              <div className="w-full bg-gray-200 rounded-full h-2">
+              <div className="w-full bg-gray-200 dark:bg-gray-700 rounded-full h-2">
                 <motion.div
                   initial={{ width: 0 }}
                   animate={{
@@ -231,8 +231,8 @@ export default function DashboardPage() {
           <div className="w-12 h-12 bg-gradient-to-br from-primary-500 to-primary-600 rounded-xl flex items-center justify-center text-white mb-4 group-hover:scale-110 transition-transform">
             <FaShippingFast className="w-6 h-6" />
           </div>
-          <h3 className="font-semibold text-gray-800 mb-2">New Shipment</h3>
-          <p className="text-sm text-gray-600">Create a new shipment request</p>
+          <h3 className="font-semibold text-gray-800 dark:text-gray-100 mb-2">New Shipment</h3>
+          <p className="text-sm text-gray-600 dark:text-gray-300">Create a new shipment request</p>
         </motion.button>
         </Link>
 
@@ -245,8 +245,8 @@ export default function DashboardPage() {
           <div className="w-12 h-12 bg-gradient-to-br from-purple-500 to-pink-500 rounded-xl flex items-center justify-center text-white mb-4 group-hover:scale-110 transition-transform">
             <FaTruck className="w-6 h-6" />
           </div>
-          <h3 className="font-semibold text-gray-800 mb-2">Track Shipment</h3>
-          <p className="text-sm text-gray-600">Track your shipment status</p>
+          <h3 className="font-semibold text-gray-800 dark:text-gray-100 mb-2">Track Shipment</h3>
+          <p className="text-sm text-gray-600 dark:text-gray-300">Track your shipment status</p>
         </motion.button>
         </Link>
 
@@ -259,8 +259,8 @@ export default function DashboardPage() {
           <div className="w-12 h-12 bg-gradient-to-br from-green-500 to-emerald-500 rounded-xl flex items-center justify-center text-white mb-4 group-hover:scale-110 transition-transform">
             <FaCheckCircle className="w-6 h-6" />
           </div>
-          <h3 className="font-semibold text-gray-800 mb-2">View Reports</h3>
-          <p className="text-sm text-gray-600">Access shipping reports</p>
+          <h3 className="font-semibold text-gray-800 dark:text-gray-100 mb-2">View Reports</h3>
+          <p className="text-sm text-gray-600 dark:text-gray-300">Access shipping reports</p>
         </motion.button>
         </Link>
       </motion.div>
@@ -271,20 +271,20 @@ export default function DashboardPage() {
         className="grid grid-cols-1 md:grid-cols-2 gap-6"
       >
         <div className="glass-effect p-6 rounded-2xl">
-          <h2 className="text-xl font-bold text-gray-900 mb-3">Pending actions</h2>
-          <p className="text-gray-700">
+          <h2 className="text-xl font-bold text-gray-900 dark:text-gray-100 mb-3">Pending actions</h2>
+          <p className="text-gray-700 dark:text-gray-200">
             {pendingShipments} shipment{pendingShipments === 1 ? "" : "s"} awaiting pickup or progress
           </p>
-          <Link href="/dashboard/shipments" className="text-primary-600 font-semibold">
+          <Link href="/dashboard/shipments" className="text-primary-600 dark:text-primary-300 font-semibold">
             Review shipments
           </Link>
         </div>
         <div className="glass-effect p-6 rounded-2xl">
-          <h2 className="text-xl font-bold text-gray-900 mb-3">Notification center</h2>
-          <p className="text-gray-700">
+          <h2 className="text-xl font-bold text-gray-900 dark:text-gray-100 mb-3">Notification center</h2>
+          <p className="text-gray-700 dark:text-gray-200">
             {unreadNotifications} unread notification{unreadNotifications === 1 ? "" : "s"}
           </p>
-          <Link href="/dashboard/notifications" className="text-primary-600 font-semibold">
+          <Link href="/dashboard/notifications" className="text-primary-600 dark:text-primary-300 font-semibold">
             Open notifications
           </Link>
         </div>

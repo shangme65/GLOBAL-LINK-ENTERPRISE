@@ -54,15 +54,15 @@ export default function AdminReconciliationPage() {
             Apply safe updates
           </button>
         </div>
-        {error && <p className="rounded-lg bg-red-50 p-4 text-red-700">{error}</p>}
-        {message && <p className="rounded-lg bg-green-50 p-4 text-green-700">{message}</p>}
+        {error && <p className="rounded-lg bg-red-50 dark:bg-red-900/40 p-4 text-red-700 dark:text-red-300">{error}</p>}
+        {message && <p className="rounded-lg bg-green-50 dark:bg-green-900/40 p-4 text-green-700 dark:text-green-300">{message}</p>}
 
         <section className="glass-effect rounded-2xl p-6">
           <h2 className="mb-4 text-xl font-bold">Payments</h2>
-          {payments.length === 0 && <p className="text-gray-600">No payment differences detected.</p>}
+          {payments.length === 0 && <p className="text-gray-600 dark:text-gray-300">No payment differences detected.</p>}
           <div className="space-y-3">
             {payments.map((item, index) => (
-              <pre key={index} className="overflow-auto rounded-lg bg-gray-50 p-3 text-sm">
+              <pre key={index} className="overflow-auto rounded-lg bg-gray-50 dark:bg-gray-950 p-3 text-sm">
                 {JSON.stringify(item, null, 2)}
               </pre>
             ))}
@@ -71,10 +71,10 @@ export default function AdminReconciliationPage() {
 
         <section className="glass-effect rounded-2xl p-6">
           <h2 className="mb-4 text-xl font-bold">Shipments</h2>
-          {shipments.length === 0 && <p className="text-gray-600">No shipment differences detected.</p>}
+          {shipments.length === 0 && <p className="text-gray-600 dark:text-gray-300">No shipment differences detected.</p>}
           <div className="space-y-3">
             {shipments.map((item, index) => (
-              <pre key={index} className="overflow-auto rounded-lg bg-gray-50 p-3 text-sm">
+              <pre key={index} className="overflow-auto rounded-lg bg-gray-50 dark:bg-gray-950 p-3 text-sm">
                 {JSON.stringify(item, null, 2)}
               </pre>
             ))}

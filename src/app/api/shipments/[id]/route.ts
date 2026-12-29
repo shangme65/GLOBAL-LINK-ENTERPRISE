@@ -3,6 +3,7 @@ import { NextResponse } from "next/server";
 import { z } from "zod";
 import { authOptions } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
+import { isManager } from "@/lib/roles";
 import { dispatchWebhook } from "@/lib/webhooks";
 import { sendShipmentStatusEmail } from "@/lib/email";
 import { sendLiveShipmentNotifications } from "@/lib/shipment-notifications";
@@ -55,7 +56,7 @@ async function getAuthorizedShipment(id: string) {
     return { session, shipment: null, status: 404 as const };
   }
 
-  const isAdmin = session.user.role === "ADMIN";
+  const isAdmin = isManager(session.user.role);
   if (!isAdmin && shipment.userId !== session.user.id) {
     return { session, shipment: null, status: 403 as const };
   }
@@ -125,7 +126,7 @@ export async function PATCH(
       );
     }
 
-    if (result.session?.user.role !== "ADMIN") {
+    if (!isManager(result.session?.user.role)) {
       return NextResponse.json(
         { error: "Admin access required" },
         { status: 403 }

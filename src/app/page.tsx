@@ -80,22 +80,23 @@ export default function Home() {
               className="flex items-center space-x-2"
             >
               <Link href="/" aria-label="Global Link Enterprise home" className="flex items-center">
-                <img src="/logo.svg" alt="Global Link Enterprise" className="h-10 sm:h-12 w-auto" />
+                <img src="/logo.svg" alt="Global Link Enterprise" className="h-10 sm:h-12 w-auto dark:hidden" />
+                <img src="/logo-dark.svg" alt="Global Link Enterprise" className="h-10 sm:h-12 w-auto hidden dark:block" />
               </Link>
             </motion.div>
             
             {/* Desktop Navigation */}
             <div className="hidden md:flex space-x-8">
-              <Link href="/" className="text-gray-700 hover:text-primary-600 transition-colors">
+              <Link href="/" className="text-gray-700 dark:text-gray-200 hover:text-primary-600 dark:hover:text-primary-300 transition-colors">
                 {translate(locale, "home")}
               </Link>
-              <Link href="#features" className="text-gray-700 hover:text-primary-600 transition-colors">
+              <Link href="#features" className="text-gray-700 dark:text-gray-200 hover:text-primary-600 dark:hover:text-primary-300 transition-colors">
                 {translate(locale, "features")}
               </Link>
-              <Link href="#about" className="text-gray-700 hover:text-primary-600 transition-colors">
+              <Link href="#about" className="text-gray-700 dark:text-gray-200 hover:text-primary-600 dark:hover:text-primary-300 transition-colors">
                 {translate(locale, "about")}
               </Link>
-              <Link href="/track" className="text-gray-700 hover:text-primary-600 transition-colors">
+              <Link href="/track" className="text-gray-700 dark:text-gray-200 hover:text-primary-600 dark:hover:text-primary-300 transition-colors">
                 {translate(locale, "track")}
               </Link>
             </div>
@@ -107,7 +108,7 @@ export default function Home() {
                 <motion.button
                   whileHover={{ scale: 1.05 }}
                   whileTap={{ scale: 0.95 }}
-                  className="px-4 py-2 text-primary-600 hover:text-primary-700 transition-colors"
+                  className="px-4 py-2 text-primary-600 dark:text-primary-300 hover:text-primary-700 dark:hover:text-primary-300 transition-colors"
                 >
                   {translate(locale, "login")}
                 </motion.button>
@@ -126,7 +127,7 @@ export default function Home() {
             {/* Mobile Menu Button */}
             <button
               onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
-              className="md:hidden p-2 text-gray-700 hover:text-primary-600 transition-colors"
+              className="md:hidden p-2 text-gray-700 dark:text-gray-200 hover:text-primary-600 dark:hover:text-primary-300 transition-colors"
             >
               {mobileMenuOpen ? <FaTimes className="w-6 h-6" /> : <FaBars className="w-6 h-6" />}
             </button>
@@ -140,33 +141,33 @@ export default function Home() {
               initial={{ opacity: 0, height: 0 }}
               animate={{ opacity: 1, height: "auto" }}
               exit={{ opacity: 0, height: 0 }}
-              className="md:hidden border-t border-gray-200 bg-white/95 backdrop-blur-lg"
+              className="md:hidden border-t border-gray-200 dark:border-gray-700 bg-white/95 dark:bg-gray-900/95 backdrop-blur-lg"
             >
               <div className="px-4 py-4 space-y-3">
                 <Link
                   href="/"
-                  className="block py-2 text-gray-700 hover:text-primary-600 transition-colors"
+                  className="block py-2 text-gray-700 dark:text-gray-200 hover:text-primary-600 dark:hover:text-primary-300 transition-colors"
                   onClick={() => setMobileMenuOpen(false)}
                 >
                   {translate(locale, "home")}
                 </Link>
                 <Link
                   href="#features"
-                  className="block py-2 text-gray-700 hover:text-primary-600 transition-colors"
+                  className="block py-2 text-gray-700 dark:text-gray-200 hover:text-primary-600 dark:hover:text-primary-300 transition-colors"
                   onClick={() => setMobileMenuOpen(false)}
                 >
                   {translate(locale, "features")}
                 </Link>
                 <Link
                   href="#about"
-                  className="block py-2 text-gray-700 hover:text-primary-600 transition-colors"
+                  className="block py-2 text-gray-700 dark:text-gray-200 hover:text-primary-600 dark:hover:text-primary-300 transition-colors"
                   onClick={() => setMobileMenuOpen(false)}
                 >
                   {translate(locale, "about")}
                 </Link>
                 <Link
                   href="/track"
-                  className="block py-2 text-gray-700 hover:text-primary-600 transition-colors"
+                  className="block py-2 text-gray-700 dark:text-gray-200 hover:text-primary-600 dark:hover:text-primary-300 transition-colors"
                   onClick={() => setMobileMenuOpen(false)}
                 >
                   {translate(locale, "track")}
@@ -174,9 +175,9 @@ export default function Home() {
                 <div className="py-2">
                   <LanguageSwitcher />
                 </div>
-                <div className="pt-4 space-y-2 border-t border-gray-200">
+                <div className="pt-4 space-y-2 border-t border-gray-200 dark:border-gray-700">
                   <Link href="/auth/login" onClick={() => setMobileMenuOpen(false)}>
-                    <button className="w-full py-2 text-primary-600 hover:text-primary-700 transition-colors font-medium">
+                    <button className="w-full py-2 text-primary-600 dark:text-primary-300 hover:text-primary-700 dark:hover:text-primary-300 transition-colors font-medium">
                       {translate(locale, "login")}
                     </button>
                   </Link>
@@ -209,13 +210,13 @@ export default function Home() {
             >
               <span className="gradient-text">{translate(locale, "heroTitleOne")}</span>
               <br />
-              <span className="text-gray-800">{translate(locale, "heroTitleTwo")}</span>
+              <span className="text-gray-800 dark:text-gray-100">{translate(locale, "heroTitleTwo")}</span>
             </motion.h1>
             <motion.p
               initial={{ opacity: 0 }}
               animate={{ opacity: 1 }}
               transition={{ delay: 0.3 }}
-              className="text-base sm:text-lg md:text-xl text-gray-600 mb-6 sm:mb-8 max-w-3xl mx-auto px-4"
+              className="text-base sm:text-lg md:text-xl text-gray-600 dark:text-gray-300 mb-6 sm:mb-8 max-w-3xl mx-auto px-4"
             >
               {translate(locale, "heroDescription")}
             </motion.p>
@@ -238,7 +239,7 @@ export default function Home() {
                 <motion.button
                   whileHover={{ scale: 1.05 }}
                   whileTap={{ scale: 0.95 }}
-                  className="w-full sm:w-auto px-6 sm:px-8 py-3 sm:py-4 glass-effect text-gray-700 rounded-lg text-base sm:text-lg font-semibold"
+                  className="w-full sm:w-auto px-6 sm:px-8 py-3 sm:py-4 glass-effect text-gray-700 dark:text-gray-200 rounded-lg text-base sm:text-lg font-semibold"
                 >
                   {translate(locale, "learnMore")}
                 </motion.button>
@@ -265,7 +266,7 @@ export default function Home() {
                 <div className="text-2xl sm:text-3xl md:text-4xl font-bold gradient-text mb-1 sm:mb-2">
                   {stat.value}
                 </div>
-                <div className="text-gray-600 text-xs sm:text-sm md:text-base">{stat.label}</div>
+                <div className="text-gray-600 dark:text-gray-300 text-xs sm:text-sm md:text-base">{stat.label}</div>
               </motion.div>
             ))}
           </motion.div>
@@ -284,7 +285,7 @@ export default function Home() {
             <h2 className="text-3xl sm:text-4xl md:text-5xl font-bold mb-3 sm:mb-4">
               <span className="gradient-text">Powerful Features</span>
             </h2>
-            <p className="text-base sm:text-lg md:text-xl text-gray-600 px-4">
+            <p className="text-base sm:text-lg md:text-xl text-gray-600 dark:text-gray-300 px-4">
               Everything you need for secure and efficient shipping
             </p>
           </motion.div>
@@ -307,10 +308,10 @@ export default function Home() {
                 >
                   {feature.icon}
                 </motion.div>
-                <h3 className="text-xl sm:text-2xl font-bold mb-2 sm:mb-3 text-gray-800 group-hover:gradient-text transition-all">
+                <h3 className="text-xl sm:text-2xl font-bold mb-2 sm:mb-3 text-gray-800 dark:text-gray-100 group-hover:gradient-text transition-all">
                   {feature.title}
                 </h3>
-                <p className="text-sm sm:text-base text-gray-600 leading-relaxed">
+                <p className="text-sm sm:text-base text-gray-600 dark:text-gray-300 leading-relaxed">
                   {feature.description}
                 </p>
               </motion.div>
@@ -330,7 +331,7 @@ export default function Home() {
           <h2 className="text-2xl sm:text-3xl md:text-4xl lg:text-5xl font-bold mb-4 sm:mb-6 gradient-text px-4">
             Ready to Transform Your Shipping?
           </h2>
-          <p className="text-base sm:text-lg md:text-xl text-gray-600 mb-6 sm:mb-8 px-4">
+          <p className="text-base sm:text-lg md:text-xl text-gray-600 dark:text-gray-300 mb-6 sm:mb-8 px-4">
             Join thousands of businesses that trust Global Link Enterprise
           </p>
           <Link href="/auth/register">
@@ -347,13 +348,13 @@ export default function Home() {
 
       {/* Footer */}
       <footer className="glass-effect py-6 sm:py-8 px-4 sm:px-6 lg:px-8 mt-12 sm:mt-20">
-        <div className="max-w-7xl mx-auto text-center text-gray-600 space-y-3">
+        <div className="max-w-7xl mx-auto text-center text-gray-600 dark:text-gray-300 space-y-3">
           <p className="text-sm sm:text-base">&copy; 2026 Global Link Enterprise. All rights reserved.</p>
           <nav aria-label="Legal and support" className="flex flex-wrap justify-center gap-4 text-sm">
-            <Link href="/terms" className="hover:text-primary-600">Shipping Terms</Link>
-            <Link href="/privacy" className="hover:text-primary-600">Privacy Policy</Link>
-            <Link href="/refund" className="hover:text-primary-600">Refund Policy</Link>
-            <Link href="/support" className="hover:text-primary-600">Support</Link>
+            <Link href="/terms" className="hover:text-primary-600 dark:hover:text-primary-300">Shipping Terms</Link>
+            <Link href="/privacy" className="hover:text-primary-600 dark:hover:text-primary-300">Privacy Policy</Link>
+            <Link href="/refund" className="hover:text-primary-600 dark:hover:text-primary-300">Refund Policy</Link>
+            <Link href="/support" className="hover:text-primary-600 dark:hover:text-primary-300">Support</Link>
           </nav>
         </div>
       </footer>

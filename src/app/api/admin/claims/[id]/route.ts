@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { z } from "zod";
 import { requireStaffRole, recordAudit } from "@/lib/admin";
 import { prisma } from "@/lib/prisma";
+import { STAFF_ROLES } from "@/lib/roles";
 
 const updateSchema = z.object({
   status: z.enum(["submitted", "reviewing", "approved", "rejected", "resolved"]),
@@ -24,7 +25,7 @@ export async function PATCH(
   request: Request,
   context: RouteContext
 ) {
-  const authorization = await requireStaffRole(["ADMIN", "SUPPORT"]);
+  const authorization = await requireStaffRole(STAFF_ROLES);
 
   if (authorization.status !== 200) {
     return NextResponse.json(

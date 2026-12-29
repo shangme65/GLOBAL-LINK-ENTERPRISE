@@ -4,6 +4,7 @@ import { z } from "zod";
 import { authOptions } from "@/lib/auth";
 import { claimSchema } from "@/lib/payments";
 import { prisma } from "@/lib/prisma";
+import { isManager } from "@/lib/roles";
 
 export async function GET() {
   const session = await getServerSession(authOptions);
@@ -15,7 +16,7 @@ export async function GET() {
   try {
     const claims = await prisma.claim.findMany({
       where:
-        session.user.role === "ADMIN"
+        isManager(session.user.role)
           ? {}
           : { userId: session.user.id },
       include: {
@@ -59,7 +60,7 @@ export async function POST(request: Request) {
     }
 
     if (
-      session.user.role !== "ADMIN" &&
+      !isManager(session.user.role) &&
       shipment.userId !== session.user.id
     ) {
       return NextResponse.json({ error: "Forbidden" }, { status: 403 });

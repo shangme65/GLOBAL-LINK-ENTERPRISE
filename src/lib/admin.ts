@@ -1,9 +1,9 @@
 import { getServerSession } from "next-auth/next";
+import { redirect } from "next/navigation";
 import { Prisma } from "@prisma/client";
 import { authOptions } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
-
-export type StaffRole = "ADMIN" | "OPERATIONS" | "SUPPORT";
+import type { StaffRole } from "@/lib/roles";
 
 export async function requireStaffRole(
   allowedRoles: readonly StaffRole[]
@@ -19,6 +19,12 @@ export async function requireStaffRole(
   }
 
   return { session, status: 200 as const };
+}
+
+export async function requireStaffPage(allowedRoles: readonly StaffRole[]) {
+  const { status } = await requireStaffRole(allowedRoles);
+  if (status === 401) redirect("/auth/login");
+  if (status === 403) redirect("/");
 }
 
 export async function recordAudit(input: {

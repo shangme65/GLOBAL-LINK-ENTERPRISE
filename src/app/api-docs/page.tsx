@@ -4,7 +4,7 @@ export default function ApiDocsPage() {
   return (
     <main className="min-h-screen bg-gray-50 dark:bg-gray-950 p-6">
       <div className="max-w-4xl mx-auto space-y-6 text-gray-800 dark:text-gray-100">
-        <Link href="/" className="text-primary-600">Back to home</Link>
+        <Link href="/" className="text-primary-600 dark:text-primary-300">Back to home</Link>
         <h1 className="text-4xl font-bold gradient-text">Global Link API</h1>
         <p className="text-gray-600 dark:text-gray-300">
           Versioned endpoints use JSON and require a bearer API key created in the developer portal. Keys only access shipments owned by the key’s account.
@@ -54,7 +54,7 @@ export default function ApiDocsPage() {
         </section>
         <section className="glass-effect p-6 rounded-2xl">
           <h2 className="text-xl font-bold">Manage API keys</h2>
-          <p className="mt-2">Create and revoke keys in the <Link href="/developer" className="text-primary-600 underline">developer portal</Link>. A revoked key stops authenticating immediately. The full key is shown only when it is created.</p>
+          <p className="mt-2">Create and revoke keys in the <Link href="/developer" className="text-primary-600 dark:text-primary-300 underline">developer portal</Link>. A revoked key stops authenticating immediately. The full key is shown only when it is created.</p>
         </section>
       </div>
     </main>
