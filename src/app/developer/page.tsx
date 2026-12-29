@@ -45,6 +45,27 @@ export default function DeveloperPage() {
     load();
   };
 
+  const revoke = async (key: ApiKey) => {
+    setError("");
+    const response = await fetch("/api/developer/keys", {
+      method: "DELETE",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ id: key.id }),
+    });
+    const data = await response.json();
+    if (!response.ok) {
+      setError(data.error || "Failed to revoke API key");
+      return;
+    }
+    setKeys((current) =>
+      current.map((item) =>
+        item.id === key.id
+          ? { ...item, revokedAt: new Date().toISOString() }
+          : item
+      )
+    );
+  };
+
   return (
     <main className="min-h-screen bg-gray-50 dark:bg-gray-950 p-6">
       <div className="max-w-4xl mx-auto space-y-6">
@@ -80,9 +101,20 @@ export default function DeveloperPage() {
         {keys.map((key) => (
           <div key={key.id} className="glass-effect p-5 rounded-2xl">
             <p className="font-bold">{key.name}</p>
-            <p className="text-sm text-gray-600">
-              {key.prefix}... · {key.revokedAt ? "Revoked" : "Active"}
-            </p>
+            <div className="flex items-center justify-between gap-4">
+              <p className="text-sm text-gray-600">
+                {key.prefix}... · {key.revokedAt ? "Revoked" : "Active"}
+              </p>
+              {!key.revokedAt && (
+                <button
+                  type="button"
+                  onClick={() => revoke(key)}
+                  className="px-3 py-2 rounded-lg bg-red-100 text-red-700 font-semibold"
+                >
+                  Revoke key
+                </button>
+              )}
+            </div>
           </div>
         ))}
       </div>

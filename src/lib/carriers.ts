@@ -49,7 +49,11 @@ export class LiveCarrierProvider implements CarrierProvider {
     return { baseUrl: baseUrl.replace(/\/$/, ""), token };
   }
 
-  private async request(path: string, body: Record<string, unknown>) {
+  private async request(
+    path: string,
+    body: Record<string, unknown>,
+    idempotencyKey?: string
+  ) {
     const { baseUrl, token } = this.getConfig();
     const response = await fetch(`${baseUrl}${path}`, {
       method: "POST",
@@ -57,6 +61,7 @@ export class LiveCarrierProvider implements CarrierProvider {
         Authorization: `Bearer ${token}`,
         "Content-Type": "application/json",
         "X-Carrier": this.carrierName,
+        ...(idempotencyKey ? { "Idempotency-Key": idempotencyKey } : {}),
       },
       body: JSON.stringify(body),
     });
@@ -76,10 +81,14 @@ export class LiveCarrierProvider implements CarrierProvider {
     weight: number;
     dimensions: string;
   }) {
-    const result = await this.request("/labels", {
-      carrier: this.carrierName,
-      ...shipment,
-    });
+    const result = await this.request(
+      "/labels",
+      {
+        carrier: this.carrierName,
+        ...shipment,
+      },
+      `label:${shipment.trackingNumber}`
+    );
     if (!result.reference || !result.labelData) {
       throw new Error("Carrier API label response is missing reference or labelData");
     }
@@ -91,10 +100,11 @@ export class LiveCarrierProvider implements CarrierProvider {
   }
 
   async cancelShipment(trackingNumber: string) {
-    await this.request(`/shipments/${encodeURIComponent(trackingNumber)}/cancel`, {
-      carrier: this.carrierName,
-      trackingNumber,
-    });
+    await this.request(
+      `/shipments/${encodeURIComponent(trackingNumber)}/cancel`,
+      { carrier: this.carrierName, trackingNumber },
+      `cancel:${trackingNumber}`
+    );
   }
 
   async schedulePickup(input: {
@@ -102,10 +112,11 @@ export class LiveCarrierProvider implements CarrierProvider {
     pickupDate: string;
     pickupWindow: string;
   }) {
-    const result = await this.request("/pickups", {
-      carrier: this.carrierName,
-      ...input,
-    });
+    const result = await this.request(
+      "/pickups",
+      { carrier: this.carrierName, ...input },
+      `pickup:${input.trackingNumber}:${input.pickupDate}:${input.pickupWindow}`
+    );
     if (!result.confirmation) {
       throw new Error("Carrier API pickup response is missing confirmation");
     }

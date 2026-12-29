@@ -1,7 +1,7 @@
 "use client";
 
 import { motion } from "framer-motion";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useState } from "react";
 import { FaSearch, FaFilter, FaPlus } from "react-icons/fa";
 import Link from "next/link";
 import { getShipmentProgress, ShipmentStatus } from "@/lib/shipments";
@@ -35,12 +35,23 @@ export default function ShipmentsPage() {
   const [filterStatus, setFilterStatus] = useState("all");
   const [shipments, setShipments] = useState<Shipment[]>([]);
   const [loading, setLoading] = useState(true);
+  const [loadingMore, setLoadingMore] = useState(false);
+  const [nextCursor, setNextCursor] = useState<string | null>(null);
   const [error, setError] = useState("");
 
   useEffect(() => {
+    const controller = new AbortController();
     const loadShipments = async () => {
+      setLoading(true);
+      setError("");
+      setNextCursor(null);
       try {
-        const response = await fetch("/api/shipments");
+        const params = new URLSearchParams({ limit: "25" });
+        if (filterStatus !== "all") params.set("status", filterStatus);
+        if (searchTerm.trim()) params.set("search", searchTerm.trim());
+        const response = await fetch(`/api/shipments?${params.toString()}`, {
+          signal: controller.signal,
+        });
         const data = await response.json();
 
         if (!response.ok) {
@@ -48,35 +59,49 @@ export default function ShipmentsPage() {
         }
 
         setShipments(data.shipments);
+        setNextCursor(data.meta?.nextCursor ?? null);
       } catch (loadError) {
-        setError(
-          loadError instanceof Error
-            ? loadError.message
-            : "Failed to load shipments"
-        );
+        if (!(loadError instanceof Error && loadError.name === "AbortError")) {
+          setError(
+            loadError instanceof Error
+              ? loadError.message
+              : "Failed to load shipments"
+          );
+        }
       } finally {
-        setLoading(false);
+        if (!controller.signal.aborted) setLoading(false);
       }
     };
 
     loadShipments();
-  }, []);
+    return () => controller.abort();
+  }, [filterStatus, searchTerm]);
 
-  const visibleShipments = useMemo(() => {
-    const query = searchTerm.trim().toLowerCase();
-
-    return shipments.filter((shipment) => {
-      const matchesStatus =
-        filterStatus === "all" || shipment.status === filterStatus;
-      const matchesSearch =
-        !query ||
-        shipment.trackingNumber.toLowerCase().includes(query) ||
-        shipment.origin.toLowerCase().includes(query) ||
-        shipment.destination.toLowerCase().includes(query);
-
-      return matchesStatus && matchesSearch;
-    });
-  }, [filterStatus, searchTerm, shipments]);
+  const loadMore = async () => {
+    if (!nextCursor || loadingMore) return;
+    setLoadingMore(true);
+    setError("");
+    try {
+      const params = new URLSearchParams({ limit: "25", cursor: nextCursor });
+      if (filterStatus !== "all") params.set("status", filterStatus);
+      if (searchTerm.trim()) params.set("search", searchTerm.trim());
+      const response = await fetch(`/api/shipments?${params.toString()}`);
+      const data = await response.json();
+      if (!response.ok) {
+        throw new Error(data.error || "Failed to load shipments");
+      }
+      setShipments((current) => [...current, ...data.shipments]);
+      setNextCursor(data.meta?.nextCursor ?? null);
+    } catch (loadError) {
+      setError(
+        loadError instanceof Error
+          ? loadError.message
+          : "Failed to load shipments"
+      );
+    } finally {
+      setLoadingMore(false);
+    }
+  };
 
   return (
     <div className="space-y-6">
@@ -128,6 +153,7 @@ export default function ShipmentsPage() {
               <option value="pending">Pending</option>
               <option value="in-transit">In Transit</option>
               <option value="delivered">Delivered</option>
+              <option value="cancelled">Cancelled</option>
             </select>
           </div>
         </div>
@@ -145,7 +171,7 @@ export default function ShipmentsPage() {
         </div>
       )}
 
-      {!loading && !error && visibleShipments.length === 0 && (
+      {!loading && !error && shipments.length === 0 && (
         <div className="glass-effect p-8 rounded-2xl text-center text-gray-600">
           No shipments match your filters.
         </div>
@@ -153,7 +179,7 @@ export default function ShipmentsPage() {
 
       {/* Shipments List */}
       <div className="grid gap-6">
-        {visibleShipments.map((shipment, index) => (
+        {shipments.map((shipment, index) => (
           <motion.div
             key={shipment.id}
             initial={{ opacity: 0, y: 20 }}
@@ -226,6 +252,18 @@ export default function ShipmentsPage() {
           </motion.div>
         ))}
       </div>
+      {nextCursor && !loading && (
+        <div className="text-center">
+          <button
+            type="button"
+            onClick={loadMore}
+            disabled={loadingMore}
+            className="px-6 py-3 bg-primary-100 text-primary-700 rounded-lg font-semibold disabled:opacity-60"
+          >
+            {loadingMore ? "Loading..." : "Load more shipments"}
+          </button>
+        </div>
+      )}
     </div>
   );
 }

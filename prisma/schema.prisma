@@ -66,6 +66,7 @@ model Shipment {
   trackingNumber String @unique
   userId         String
   user           User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+  creationKey    String?
 
   origin           String
   destination      String
@@ -98,6 +99,7 @@ model Shipment {
   claims          Claim[]
 
   @@index([userId, status])
+  @@unique([userId, creationKey])
   @@index([carrier, status])
   @@index([createdAt])
 }

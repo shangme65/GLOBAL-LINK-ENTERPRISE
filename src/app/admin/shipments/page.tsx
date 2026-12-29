@@ -32,12 +32,17 @@ export default function AdminShipmentsPage() {
     load().catch((loadError) => setError(loadError.message));
   }, []);
 
-  const update = async (shipment: Shipment, status: string) => {
+  const update = async (
+    shipment: Shipment,
+    status: string,
+    location: string,
+    description: string
+  ) => {
     setError("");
     const response = await fetch("/api/admin/shipments", {
       method: "PATCH",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ id: shipment.id, status }),
+      body: JSON.stringify({ id: shipment.id, status, location, description }),
     });
     const data = await response.json();
     if (!response.ok) {
@@ -126,7 +131,21 @@ export default function AdminShipmentsPage() {
                 </div>
                 <select
                   value={shipment.status}
-                  onChange={(event) => update(shipment, event.target.value)}
+                  onChange={(event) => {
+                    const status = event.target.value;
+                    if (status === shipment.status) return;
+                    const location = window.prompt(
+                      "Where did this status update occur?",
+                      status === "delivered" ? shipment.destination : shipment.origin
+                    );
+                    if (!location?.trim()) return;
+                    const description = window.prompt(
+                      "Add a tracking event description:",
+                      `Shipment status updated to ${status.replace("-", " ")}`
+                    );
+                    if (!description?.trim()) return;
+                    update(shipment, status, location.trim(), description.trim());
+                  }}
                   className="px-4 py-3 border border-gray-300 rounded-lg"
                 >
                   <option value="pending">Pending</option>

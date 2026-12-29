@@ -10,6 +10,8 @@ import {
 const updateSchema = z.object({
   id: z.string().cuid(),
   status: z.enum(shipmentStatuses).optional(),
+  location: z.string().trim().min(1).max(255).optional(),
+  description: z.string().trim().min(1).max(1000).optional(),
   carrier: z.string().trim().min(1).max(100).optional(),
   service: z.string().trim().min(1).max(100).optional(),
   estimatedDelivery: z.string().datetime().nullable().optional(),
@@ -90,6 +92,17 @@ export async function PATCH(request: Request) {
       );
     }
 
+    if (
+      body.status &&
+      body.status !== current.status &&
+      (!body.location || !body.description)
+    ) {
+      return NextResponse.json(
+        { error: "Location and description are required for a status change" },
+        { status: 400 }
+      );
+    }
+
     const changes = {
       ...(body.status ? { status: body.status } : {}),
       ...(body.carrier ? { carrier: body.carrier } : {}),
@@ -103,9 +116,38 @@ export async function PATCH(request: Request) {
         : {}),
     };
 
-    const shipment = await prisma.shipment.update({
-      where: { id: body.id },
-      data: changes,
+    const shipment = await prisma.$transaction(async (tx) => {
+      const updateResult = await tx.shipment.updateMany({
+        where: {
+          id: body.id,
+          ...(body.status && body.status !== current.status
+            ? { status: current.status }
+            : {}),
+        },
+        data: {
+          ...changes,
+          ...(body.status === "delivered"
+            ? { actualDelivery: new Date() }
+            : {}),
+        },
+      });
+
+      if (updateResult.count === 0) {
+        throw new Error("Shipment changed during update; reload and try again");
+      }
+
+      if (body.status && body.status !== current.status) {
+        await tx.trackingHistory.create({
+          data: {
+            shipmentId: body.id,
+            status: body.status,
+            location: body.location!,
+            description: body.description!,
+          },
+        });
+      }
+
+      return tx.shipment.findUniqueOrThrow({ where: { id: body.id } });
     });
 
     await recordAudit({
@@ -134,6 +176,13 @@ export async function PATCH(request: Request) {
         },
         { status: 400 }
       );
+    }
+
+    if (
+      error instanceof Error &&
+      error.message === "Shipment changed during update; reload and try again"
+    ) {
+      return NextResponse.json({ error: error.message }, { status: 409 });
     }
 
     console.error("Failed to update admin shipment:", error);

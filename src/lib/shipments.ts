@@ -9,6 +9,12 @@ export const shipmentStatuses = [
 
 export type ShipmentStatus = (typeof shipmentStatuses)[number];
 
+export const trackingNumberSchema = z
+  .string()
+  .trim()
+  .toUpperCase()
+  .regex(/^GL-\d{4}-[A-F0-9]{12}$/, "Enter a valid Global Link tracking number");
+
 export const shipmentCreateSchema = z.object({
   origin: z.string().trim().min(1).max(255),
   destination: z.string().trim().min(1).max(255),
@@ -62,6 +68,7 @@ export const quoteSchema = z.object({
   destination: z.string().trim().min(1).max(255),
   weight: z.number().positive().finite(),
   dimensions: z.string().trim().min(1).max(255),
+  carrier: z.string().trim().min(1).max(100).default("global-link"),
   service: z.enum(["standard", "express"]),
   declaredValue: z.number().nonnegative().finite().default(0),
   insuranceSelected: z.boolean().default(false),

@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
+import { trackingNumberSchema } from "@/lib/shipments";
 import {
   getApiRequestId,
   reportApiError,
@@ -16,14 +17,21 @@ export async function GET(
   context: RouteContext
 ) {
   const requestId = getApiRequestId(request);
-  const trackingNumber = context.params.trackingNumber.trim().toUpperCase();
+  const parsedTrackingNumber = trackingNumberSchema.safeParse(
+    context.params.trackingNumber
+  );
 
-  if (!trackingNumber) {
+  if (!parsedTrackingNumber.success) {
     return NextResponse.json(
-      { error: "Tracking number is required", requestId },
+      {
+        error: "Invalid tracking number. Check the number and try again.",
+        requestId,
+      },
       { status: 400 }
     );
   }
+
+  const trackingNumber = parsedTrackingNumber.data;
 
   try {
     const shipment = await prisma.shipment.findUnique({
@@ -52,7 +60,10 @@ export async function GET(
 
     if (!shipment) {
       return NextResponse.json(
-        { error: "Shipment not found", requestId },
+        {
+          error: "No shipment was found for this tracking number.",
+          requestId,
+        },
         { status: 404 }
       );
     }

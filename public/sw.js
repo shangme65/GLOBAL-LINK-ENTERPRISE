@@ -1,5 +1,5 @@
-const CACHE_NAME = "global-link-shell-v1";
-const APP_SHELL = ["/", "/manifest.json", "/icon.svg"];
+const CACHE_NAME = "global-link-shell-v2";
+const APP_SHELL = ["/", "/offline.html", "/manifest.json", "/icon.svg"];
 
 self.addEventListener("install", (event) => {
   event.waitUntil(
@@ -25,19 +25,28 @@ self.addEventListener("activate", (event) => {
 
 self.addEventListener("fetch", (event) => {
   const { request } = event;
-  if (request.method !== "GET" || new URL(request.url).origin !== self.location.origin) {
+  const url = new URL(request.url);
+  if (request.method !== "GET" || url.origin !== self.location.origin) {
     return;
   }
+
+  // Never store authenticated API responses in the shared service-worker cache.
+  if (url.pathname.startsWith("/api/")) return;
 
   if (request.mode === "navigate") {
     event.respondWith(
       fetch(request).catch(async () => {
-        const cached = await caches.match("/");
+        const cached = await caches.match("/offline.html");
         return cached || Response.error();
       })
     );
     return;
   }
+
+  const isStaticAsset =
+    url.pathname.startsWith("/_next/static/") ||
+    ["/icon.svg", "/logo.svg", "/manifest.json"].includes(url.pathname);
+  if (!isStaticAsset) return;
 
   event.respondWith(
     caches.match(request).then(

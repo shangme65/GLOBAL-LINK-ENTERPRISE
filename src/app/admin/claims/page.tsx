@@ -17,17 +17,22 @@ export default function AdminClaimsPage() {
   const [error, setError] = useState("");
 
   useEffect(() => {
-    fetch("/api/claims")
+    fetch("/api/admin/claims")
       .then((response) => response.json())
       .then((data) => setClaims(data.claims || []))
       .catch(() => setError("Failed to load claims"));
   }, []);
 
-  const update = async (claim: Claim, status: string) => {
+  const update = async (
+    claim: Claim,
+    status: string,
+    resolution?: string
+  ) => {
+    setError("");
     const response = await fetch(`/api/admin/claims/${claim.id}`, {
       method: "PATCH",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ status }),
+      body: JSON.stringify({ status, ...(resolution ? { resolution } : {}) }),
     });
     const data = await response.json();
     if (!response.ok) {
@@ -36,7 +41,9 @@ export default function AdminClaimsPage() {
     }
     setClaims((current) =>
       current.map((item) =>
-        item.id === claim.id ? { ...item, status } : item
+        item.id === claim.id
+          ? { ...item, status, ...(resolution ? { resolution } : {}) }
+          : item
       )
     );
   };
@@ -56,15 +63,45 @@ export default function AdminClaimsPage() {
             <p className="my-3 text-gray-700">{claim.description}</p>
             <select
               value={claim.status}
-              onChange={(event) => update(claim, event.target.value)}
+              onChange={(event) => {
+                const status = event.target.value;
+                const resolution =
+                  status === "rejected" || status === "resolved"
+                    ? window.prompt(
+                        status === "rejected"
+                          ? "Why is this claim being rejected?"
+                          : "Record the claim resolution:"
+                      )
+                    : undefined;
+                if (
+                  (status === "rejected" || status === "resolved") &&
+                  !resolution?.trim()
+                ) {
+                  return;
+                }
+                update(claim, status, resolution?.trim());
+              }}
               className="px-4 py-3 border border-gray-300 rounded-lg"
             >
-              <option value="submitted">Submitted</option>
-              <option value="reviewing">Reviewing</option>
-              <option value="approved">Approved</option>
-              <option value="rejected">Rejected</option>
-              <option value="resolved">Resolved</option>
+              <option value={claim.status}>{claim.status}</option>
+              {(claim.status === "submitted"
+                ? ["reviewing", "approved", "rejected"]
+                : claim.status === "reviewing"
+                  ? ["approved", "rejected"]
+                  : claim.status === "approved"
+                    ? ["resolved"]
+                    : []
+              ).map((status) => (
+                <option key={status} value={status}>
+                  {status}
+                </option>
+              ))}
             </select>
+            {claim.resolution && (
+              <p className="mt-3 text-sm text-gray-600">
+                Resolution: {claim.resolution}
+              </p>
+            )}
           </div>
         ))}
       </div>

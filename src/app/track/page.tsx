@@ -186,6 +186,18 @@ export default function TrackPage() {
                 </div>
               </div>
 
+              {shipment.status === "pending" && (
+                <div className="mb-8 p-4 bg-amber-50 border border-amber-200 rounded-lg">
+                  <p className="font-semibold text-amber-900">
+                    Tracking is not active yet
+                  </p>
+                  <p className="text-amber-800">
+                    This shipment has been created. Tracking updates will appear
+                    after the carrier accepts it.
+                  </p>
+                </div>
+              )}
+
               {shipment.deliveryException && (
                 <div className="mb-8 p-4 bg-amber-50 border border-amber-200 rounded-lg">
                   <p className="text-sm font-semibold text-amber-800">

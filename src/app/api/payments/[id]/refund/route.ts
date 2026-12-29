@@ -31,6 +31,16 @@ export async function POST(
       );
     }
 
+    if (
+      payment.refundStatus === "succeeded" &&
+      payment.refundAmount >= payment.amount
+    ) {
+      return NextResponse.json(
+        { error: "Payment has already been fully refunded" },
+        { status: 409 }
+      );
+    }
+
     if (!payment.providerPaymentId) {
       return NextResponse.json(
         { error: "Payment provider reference missing" },
@@ -38,9 +48,10 @@ export async function POST(
       );
     }
 
-    const refund = await getStripe().refunds.create({
-      payment_intent: payment.providerPaymentId,
-    });
+    const refund = await getStripe().refunds.create(
+      { payment_intent: payment.providerPaymentId },
+      { idempotencyKey: `full-refund-${payment.id}` }
+    );
 
     await prisma.payment.update({
       where: { id: payment.id },

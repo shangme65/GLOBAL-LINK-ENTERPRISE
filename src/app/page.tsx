@@ -79,10 +79,9 @@ export default function Home() {
               whileHover={{ scale: 1.05 }}
               className="flex items-center space-x-2"
             >
-              <FaGlobe className="w-6 h-6 sm:w-8 sm:h-8 text-primary-600" />
-              <span className="text-base sm:text-xl font-bold gradient-text">
-                Global Link
-              </span>
+              <Link href="/" aria-label="Global Link Enterprise home" className="flex items-center">
+                <img src="/logo.svg" alt="Global Link Enterprise" className="h-10 sm:h-12 w-auto" />
+              </Link>
             </motion.div>
             
             {/* Desktop Navigation */}

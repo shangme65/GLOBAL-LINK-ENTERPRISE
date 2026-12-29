@@ -31,8 +31,8 @@ export default function AdminReportsPage() {
       );
   }, []);
 
-  const downloadCsv = () => {
-    window.location.href = "/api/admin/reports?format=csv";
+  const downloadCsv = (format: "csv" | "shipments" | "financial") => {
+    window.location.href = `/api/admin/reports?format=${format}`;
   };
 
   return (
@@ -42,13 +42,29 @@ export default function AdminReportsPage() {
           Back to admin dashboard
         </Link>
         <h1 className="text-3xl font-bold gradient-text">Reports</h1>
-        <button
-          type="button"
-          onClick={downloadCsv}
-          className="px-5 py-3 bg-primary-600 text-white rounded-lg font-semibold"
-        >
-          Export CSV
-        </button>
+        <div className="flex flex-wrap gap-3">
+          <button
+            type="button"
+            onClick={() => downloadCsv("csv")}
+            className="px-5 py-3 bg-primary-600 text-white rounded-lg font-semibold"
+          >
+            Export summary
+          </button>
+          <button
+            type="button"
+            onClick={() => downloadCsv("shipments")}
+            className="px-5 py-3 bg-primary-600 text-white rounded-lg font-semibold"
+          >
+            Export shipments
+          </button>
+          <button
+            type="button"
+            onClick={() => downloadCsv("financial")}
+            className="px-5 py-3 bg-primary-600 text-white rounded-lg font-semibold"
+          >
+            Export financial data
+          </button>
+        </div>
         {error && (
           <p className="p-4 bg-red-50 border border-red-200 text-red-700 rounded-lg">
             {error}

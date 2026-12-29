@@ -1,6 +1,6 @@
 "use client";
 
-import { FormEvent, useEffect, useState } from "react";
+import { FormEvent, useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 
@@ -145,6 +145,7 @@ function AddressFields({
 
 export default function NewShipmentPage() {
   const router = useRouter();
+  const creationKeyRef = useRef<string | null>(null);
   const [sender, setSender] = useState<AddressForm>(emptyAddress("sender"));
   const [recipient, setRecipient] = useState<AddressForm>(
     emptyAddress("recipient")
@@ -154,6 +155,7 @@ export default function NewShipmentPage() {
   const [dimensions, setDimensions] = useState("");
   const [description, setDescription] = useState("");
   const [declaredValue, setDeclaredValue] = useState("0");
+  const [carrier, setCarrier] = useState("global-link");
   const [service, setService] = useState("standard");
   const [customsRequired, setCustomsRequired] = useState(false);
   const [quantity, setQuantity] = useState("1");
@@ -169,8 +171,22 @@ export default function NewShipmentPage() {
     serviceAdjustment: number;
     insurance: number;
   } | null>(null);
+  const [quoteSignature, setQuoteSignature] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState("");
+
+  const currentQuoteInput = {
+    origin: formatAddress(sender),
+    destination: formatAddress(recipient),
+    weight: Number(weight),
+    dimensions,
+    carrier,
+    service,
+    declaredValue: Number(declaredValue),
+    insuranceSelected,
+  };
+  const currentQuoteSignature = JSON.stringify(currentQuoteInput);
+  const quoteIsCurrent = Boolean(quote && quoteSignature === currentQuoteSignature);
 
   useEffect(() => {
     fetch("/api/addresses")
@@ -235,15 +251,7 @@ export default function NewShipmentPage() {
       const response = await fetch("/api/quotes", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          origin: formatAddress(sender),
-          destination: formatAddress(recipient),
-          weight: Number(weight),
-          dimensions,
-          service,
-          declaredValue: Number(declaredValue),
-          insuranceSelected,
-        }),
+        body: JSON.stringify(currentQuoteInput),
       });
       const data = await response.json();
 
@@ -252,6 +260,7 @@ export default function NewShipmentPage() {
       }
 
       setQuote(data.quote);
+      setQuoteSignature(currentQuoteSignature);
     } catch (quoteError) {
       setError(
         quoteError instanceof Error
@@ -267,8 +276,8 @@ export default function NewShipmentPage() {
     setError("");
 
     try {
-      if (!quote) {
-        throw new Error("Calculate a quote before creating the shipment");
+      if (!quoteIsCurrent) {
+        throw new Error("Recalculate the quote after changing shipment details");
       }
 
       if (saveAddresses) {
@@ -301,14 +310,17 @@ export default function NewShipmentPage() {
 
       const response = await fetch("/api/shipments", {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: {
+          "Content-Type": "application/json",
+          "Idempotency-Key": creationKeyRef.current ??= crypto.randomUUID(),
+        },
         body: JSON.stringify({
           origin: formatAddress(sender),
           destination: formatAddress(recipient),
           weight: Number(weight),
           dimensions,
           description,
-          carrier: "global-link",
+          carrier,
           service,
           declaredValue: Number(declaredValue),
           customsRequired,
@@ -441,6 +453,17 @@ export default function NewShipmentPage() {
             className="px-4 py-3 border border-gray-300 rounded-lg"
           />
           <select
+            value={carrier}
+            onChange={(event) => setCarrier(event.target.value)}
+            className="px-4 py-3 border border-gray-300 rounded-lg"
+          >
+            <option value="global-link">Global Link</option>
+            <option value="dhl">DHL</option>
+            <option value="fedex">FedEx</option>
+            <option value="ups">UPS</option>
+            <option value="usps">USPS</option>
+          </select>
+          <select
             value={service}
             onChange={(event) => setService(event.target.value)}
             className="px-4 py-3 border border-gray-300 rounded-lg"
@@ -499,6 +522,11 @@ export default function NewShipmentPage() {
 
       {quote && (
         <div className="glass-effect p-6 rounded-2xl">
+          {!quoteIsCurrent && (
+            <p className="mb-3 p-3 bg-amber-50 border border-amber-200 text-amber-800 rounded-lg">
+              Shipment details changed. Recalculate this quote before creating the shipment.
+            </p>
+          )}
           <p className="text-sm text-gray-500">Estimated quote</p>
           <p className="text-3xl font-bold text-gray-900">
             {quote.currency} {quote.total.toFixed(2)}
@@ -523,7 +551,7 @@ export default function NewShipmentPage() {
 
       <button
         type="submit"
-        disabled={submitting}
+        disabled={submitting || !quoteIsCurrent}
         className="px-6 py-4 bg-primary-600 text-white rounded-lg font-semibold disabled:bg-gray-400"
       >
         {submitting ? "Creating shipment..." : "Create shipment"}

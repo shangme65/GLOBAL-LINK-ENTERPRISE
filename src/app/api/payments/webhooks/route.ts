@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import Stripe from "stripe";
-import { getPaymentStatus, getStripe } from "@/lib/payments";
+import { getStripe } from "@/lib/payments";
 import { prisma } from "@/lib/prisma";
 import { dispatchWebhook } from "@/lib/webhooks";
 
@@ -22,7 +22,10 @@ export async function POST(request: Request) {
       process.env.STRIPE_WEBHOOK_SECRET
     );
 
-    if (event.type === "checkout.session.completed") {
+    if (
+      event.type === "checkout.session.completed" ||
+      event.type === "checkout.session.async_payment_succeeded"
+    ) {
       const session = event.data.object as Stripe.Checkout.Session;
       const shipmentId = session.metadata?.shipmentId;
 
@@ -33,20 +36,36 @@ export async function POST(request: Request) {
         );
       }
 
-      await prisma.payment.update({
-        where: { shipmentId },
+      if (session.payment_status !== "paid") {
+        return NextResponse.json({ received: true, pending: true });
+      }
+
+      const payment = await prisma.payment.findUnique({
+        where: { checkoutSessionId: session.id },
+        select: {
+          id: true,
+          shipmentId: true,
+          userId: true,
+          amount: true,
+          currency: true,
+        },
+      });
+      if (!payment || payment.shipmentId !== shipmentId) {
+        return NextResponse.json({ received: true, ignored: true });
+      }
+
+      const update = await prisma.payment.updateMany({
+        where: { id: payment.id, status: { in: ["pending", "expired"] } },
         data: {
-          providerPaymentId: session.payment_intent as string | null,
-          status: getPaymentStatus(session.status),
+          providerPaymentId:
+            typeof session.payment_intent === "string"
+              ? session.payment_intent
+              : session.payment_intent?.id,
+          status: "paid",
         },
       });
 
-      const payment = await prisma.payment.findUnique({
-        where: { shipmentId },
-        select: { userId: true, amount: true, currency: true },
-      });
-
-      if (payment) {
+      if (update.count > 0) {
         await dispatchWebhook(payment.userId, "payment.paid", {
           shipmentId,
           amount: payment.amount,
@@ -57,14 +76,18 @@ export async function POST(request: Request) {
 
     if (event.type === "checkout.session.expired") {
       const session = event.data.object as Stripe.Checkout.Session;
-      const shipmentId = session.metadata?.shipmentId;
+      await prisma.payment.updateMany({
+        where: { checkoutSessionId: session.id, status: "pending" },
+        data: { status: "expired" },
+      });
+    }
 
-      if (shipmentId) {
-        await prisma.payment.update({
-          where: { shipmentId },
-          data: { status: "expired" },
-        });
-      }
+    if (event.type === "checkout.session.async_payment_failed") {
+      const session = event.data.object as Stripe.Checkout.Session;
+      await prisma.payment.updateMany({
+        where: { checkoutSessionId: session.id, status: "pending" },
+        data: { status: "failed" },
+      });
     }
 
     return NextResponse.json({ received: true });

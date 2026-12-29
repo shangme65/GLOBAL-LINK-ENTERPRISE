@@ -70,3 +70,45 @@ export async function POST(request: Request) {
     );
   }
 }
+
+export async function DELETE(request: Request) {
+  const session = await getServerSession(authOptions);
+
+  if (!session?.user.id) {
+    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  }
+
+  try {
+    const body = z.object({ id: z.string().cuid() }).parse(await request.json());
+    const key = await prisma.apiKey.findFirst({
+      where: { id: body.id, userId: session.user.id },
+      select: { id: true, revokedAt: true },
+    });
+
+    if (!key) {
+      return NextResponse.json({ error: "API key not found" }, { status: 404 });
+    }
+
+    if (!key.revokedAt) {
+      await prisma.apiKey.update({
+        where: { id: key.id },
+        data: { revokedAt: new Date() },
+      });
+    }
+
+    return NextResponse.json({ revoked: true });
+  } catch (error) {
+    if (error instanceof z.ZodError) {
+      return NextResponse.json(
+        { error: "Invalid API key request", issues: error.issues },
+        { status: 400 }
+      );
+    }
+
+    console.error("Failed to revoke API key:", error);
+    return NextResponse.json(
+      { error: "Failed to revoke API key" },
+      { status: 500 }
+    );
+  }
+}

@@ -20,7 +20,7 @@ export async function GET() {
 
   const isStaff = ["ADMIN", "OPERATIONS"].includes(session.user.role);
   const where = isStaff ? {} : { userId: session.user.id };
-  const [shipments, delivered, inTransit, revenue] = await Promise.all([
+  const [shipments, delivered, inTransit, revenue, carrierStatusCounts, delayedShipments, exceptions] = await Promise.all([
     prisma.shipment.count({ where }),
     prisma.shipment.count({ where: { ...where, status: "delivered" } }),
     prisma.shipment.count({ where: { ...where, status: "in-transit" } }),
@@ -31,6 +31,21 @@ export async function GET() {
       },
       _sum: { amount: true },
     }),
+    prisma.shipment.groupBy({
+      by: ["carrier", "status"],
+      where,
+      _count: { _all: true },
+    }),
+    prisma.shipment.count({
+      where: {
+        ...where,
+        status: { in: ["pending", "in-transit"] },
+        estimatedDelivery: { lt: new Date() },
+      },
+    }),
+    prisma.shipment.count({
+      where: { ...where, deliveryException: { not: null } },
+    }),
   ]);
 
   return NextResponse.json({
@@ -40,6 +55,13 @@ export async function GET() {
       inTransit,
       deliveryRate: shipments ? delivered / shipments : 0,
       paidRevenueCents: revenue._sum.amount || 0,
+      delayedShipments,
+      exceptions,
+      byCarrier: carrierStatusCounts.map((item) => ({
+        carrier: item.carrier,
+        status: item.status,
+        count: item._count._all,
+      })),
     },
   });
 }

@@ -8,6 +8,14 @@ const updateSchema = z.object({
   resolution: z.string().trim().max(2000).optional(),
 });
 
+const allowedTransitions: Record<string, readonly string[]> = {
+  submitted: ["reviewing", "approved", "rejected"],
+  reviewing: ["approved", "rejected"],
+  approved: ["resolved"],
+  rejected: [],
+  resolved: [],
+};
+
 type RouteContext = {
   params: { id: string };
 };
@@ -35,6 +43,28 @@ export async function PATCH(
       return NextResponse.json(
         { error: "Claim not found" },
         { status: 404 }
+      );
+    }
+
+    if (
+      body.status !== current.status &&
+      !allowedTransitions[current.status]?.includes(body.status)
+    ) {
+      return NextResponse.json(
+        {
+          error: `Cannot transition claim from ${current.status} to ${body.status}`,
+        },
+        { status: 409 }
+      );
+    }
+
+    if (
+      ["rejected", "resolved"].includes(body.status) &&
+      !body.resolution?.trim()
+    ) {
+      return NextResponse.json(
+        { error: "A resolution is required to reject or resolve a claim" },
+        { status: 400 }
       );
     }
 
